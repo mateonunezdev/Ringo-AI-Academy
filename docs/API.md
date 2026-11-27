@@ -13,7 +13,9 @@ The development OpenAPI interface is available at `/api/docs`.
 | GET | `/api/tutor/history` | Local tutor history |
 | POST | `/api/tutor/messages` | Guided tutor response |
 | GET/PUT | `/api/voice/preferences` | Validated voice settings |
-| POST | `/api/voice/read-latest` | Local desktop playback of the latest saved reply. Requires an allowed Origin and matching JSON `reply`. |
+| POST | `/api/voice/read-latest` | Latest saved reply as WAV. `?output=host` uses PipeWire when available and returns 204 after playback. Requires an allowed Origin and matching JSON `reply`. |
+| GET | `/api/voice/transcribe/{en\|es}` | Availability of the local Vosk model. |
+| POST | `/api/voice/transcribe/{en\|es}` | Local in-memory transcription. Allowed Origin, `application/octet-stream`, mono little-endian PCM16 at 16 kHz, 6,400–480,000 bytes. |
 
 The API has no authentication because version 1.0.0 is loopback-only. Do not
 expose it to the internet.

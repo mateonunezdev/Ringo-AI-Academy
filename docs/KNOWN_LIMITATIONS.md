@@ -7,10 +7,11 @@
 - Quiz scoring is reachable through the API. The UI displays checkpoint prompts
   with manual completion.
 - Student code is not executed.
-- Speech Dispatcher playback was measured at the host output monitor. Physical
-  speaker audibility was not checked. Brave exposed zero synthesis voices and
-  no on-device recognizer for either tested language. Real dictation remains
-  unverified and falls back to typing.
+- Piper voice fluency is pending the owner's listening assessment. Dictation
+  was verified with controlled synthetic input through Brave in both languages.
+  Accuracy varies with accent, room acoustics, microphone, and vocabulary.
+  The initial speaker-to-internal-microphone test left an empty draft. Text
+  stays available when voice resources, permissions, or recognition fail.
 - Tutor history has no UI for deletion or retention controls yet.
 - Desktop, mobile and tablet captures were produced in the Codex chat.
   The final video URL is pending.

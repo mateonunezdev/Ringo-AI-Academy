@@ -7,9 +7,18 @@ packaging. Codex also adapted the five retained components, verified the
 application, and drafted the documentation. The original logic and the
 specific adaptations are credited in the retained modules.
 
-Codex authored the browser speech lifecycle and feedback, the optional
-Speech Dispatcher fallback, and the voice regression tests and measurements.
-The pre-existing Ringo preference model remains in use for the settings API.
+Codex authored browser capture and playback, local Vosk/Piper integration,
+the previous Speech Dispatcher fallback, and the voice tests and measurements.
+The Ringo preference model remains in use for the settings API. The Vosk
+processing pattern was adapted from the cited Ringo snapshot.
+
+On 2026-11-27 the owner stated that they consider the prior Ringo work and
+their personal academic contribution their own, and described assistance as
+Academy separation/adaptation and voice work. This is the owner's declaration.
+The documented Codex contributions above remain part of the record. Before
+submission, identify the files or portions of the frontend, routes, SQLite,
+tutor, and original content that actually predate this Academy implementation,
+and which portions were newly drafted with Codex.
 
 Files containing substantive assisted code include a direct comment where that
 context is academically material, especially `backend/academy_api/content.py`

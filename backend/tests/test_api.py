@@ -1,3 +1,6 @@
+import io
+import wave
+
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
 
@@ -13,8 +16,18 @@ def test_local_reader_uses_saved_reply_and_rejects_foreign_origins(
     client: TestClient, monkeypatch: MonkeyPatch
 ) -> None:
     calls = []
-    monkeypatch.setattr("academy_api.app.shutil.which", lambda _: "/usr/bin/spd-say")
-    monkeypatch.setattr("academy_api.app.subprocess.run", lambda args, **_: calls.append(args))
+    def synthesize(reply, language):
+        calls.append((reply, language))
+        return b"RIFF"
+
+    monkeypatch.setattr("academy_api.app.synthesize_reply", synthesize)
+    played = []
+
+    async def play(wav, disconnected):
+        played.append(wav)
+        return True
+
+    monkeypatch.setattr("academy_api.app.play_host", play)
     reply = client.post(
         "/api/tutor/messages", json={"message": "¿Cómo funciona un bucle?", "language": "es"}
     ).json()["reply"]
@@ -26,11 +39,48 @@ def test_local_reader_uses_saved_reply_and_rejects_foreign_origins(
     assert client.post(
         route, json={"reply": "Unrelated"}, headers={"Origin": "http://127.0.0.1:4175"}
     ).status_code == 409
-    assert client.post(
+    response = client.post(
         route, json=body, headers={"Origin": "http://127.0.0.1:4175"}
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content == b"RIFF"
+    assert client.post(
+        route + "?output=host", json=body, headers={"Origin": "http://127.0.0.1:4175"}
     ).status_code == 204
-    assert len(calls) == 1
-    assert calls[0][-3:] == ["es", "--", reply]
+    assert calls == [(reply, "es"), (reply, "es")]
+    assert played == [b"RIFF"]
+
+
+def test_dictation_enforces_origin_size_and_language(client: TestClient, monkeypatch: MonkeyPatch):
+    calls = []
+
+    def transcribe(pcm, language):
+        calls.append((len(pcm), language))
+        return "hola mundo"
+
+    monkeypatch.setattr("academy_api.app.transcribe_pcm", transcribe)
+    route = "/api/voice/transcribe/es"
+    headers = {"Content-Type": "application/octet-stream", "Origin": "http://127.0.0.1:4175"}
+    assert client.post(route, content=bytes(6400)).status_code == 403
+    assert client.post(route, content=bytes(480002), headers=headers).status_code == 413
+    assert client.post(route, content=bytes(6401), headers=headers).status_code == 422
+    assert client.post(route, content=bytes(6400), headers=headers).json() == {
+        "transcript": "hola mundo",
+    }
+    assert calls == [(6400, "es")]
+
+
+def test_reader_keeps_headroom_without_dropping_samples():
+    from academy_api.voice import bounded_wav
+
+    raw = b"\x00\x80\xff\x7f\x02\x00"
+    with wave.open(io.BytesIO(bounded_wav(raw, 16000)), "rb") as result:
+        assert result.getnframes() == 3
+        assert result.getframerate() == 16000
+        samples = result.readframes(3)
+    assert max(abs(int.from_bytes(samples[i:i + 2], "little", signed=True))
+               for i in range(0, len(samples), 2)) <= 23000
 
 
 def test_curriculum_contains_eight_supported_tracks_in_both_languages(

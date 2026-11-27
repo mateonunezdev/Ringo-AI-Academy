@@ -4,7 +4,7 @@ Checkpoint date: 2026-11-27
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| Backend API/domain | Pass | 15 pytest tests |
+| Backend API/domain | Pass | 17 pytest tests |
 | Python lint | Pass | Ruff: all checks passed |
 | Frontend behavior | Pass | 7 Vitest tests, including persisted history and speech fallback |
 | Frontend lint | Pass | ESLint flat configuration |
@@ -14,8 +14,8 @@ Checkpoint date: 2026-11-27
 | Python dependencies | Pass | `pip-audit`: no known vulnerabilities |
 | Source security | Pass for local mode | Standard scan: 0 reportable findings |
 | Ringo isolation | Pass | no runtime import/path to the private repository |
-| Local reader output | Signal measured | Spanish in Brave and English through the real API path |
-| Dictation | Unavailable on tested browser | Brave had permission but no on-device recognizer for en-US or es-ES |
+| Local reader output | Signal measured | Brave completed playback through PipeWire, peak 23,070, zero clipped samples |
+| Dictation | Controlled browser test passed | Synthetic Spanish and English through Brave capture and Vosk. Cancellation closed capture. |
 
 The tests use a disposable SQLite database. The manually inspected browser
 session used the real API and persisted one completion, one tutor exchange, and

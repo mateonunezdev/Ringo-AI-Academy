@@ -16,5 +16,6 @@ frontend/vite.config.d.ts
 test-results/
 playwright-report/
 /project/
+/data/voice/
 *.log
 .DS_Store

@@ -52,7 +52,9 @@ export interface AcademyApi {
   getDashboard(): Promise<Dashboard>
   getTasks(): Promise<StudyTask[]>
   getTutorHistory(): Promise<TutorTurn[]>
-  readTutorReplyLocally(reply: string): Promise<void>
+  readTutorReplyLocally(reply: string, signal: AbortSignal): Promise<Blob | null>
+  dictationAvailable(language: Language, signal: AbortSignal): Promise<boolean>
+  transcribeAudio(language: Language, pcm: ArrayBuffer, signal: AbortSignal): Promise<string>
   createTask(title: string, dueDate: string | null): Promise<StudyTask>
   completeActivity(activityId: number): Promise<{ completed: boolean }>
   sendTutorMessage(
@@ -79,14 +81,25 @@ export const academyApi: AcademyApi = {
   getDashboard: () => request<Dashboard>('/api/dashboard'),
   getTasks: () => request<StudyTask[]>('/api/tasks'),
   getTutorHistory: () => request<TutorTurn[]>('/api/tutor/history'),
-  readTutorReplyLocally: async (reply) => {
-    const response = await fetch('/api/voice/read-latest', {
+  readTutorReplyLocally: async (reply, signal) => {
+    const response = await fetch('/api/voice/read-latest?output=host', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reply }),
+      signal,
     })
     if (!response.ok) throw new Error(`Local reader HTTP ${response.status}`)
+    return response.status === 204 ? null : response.blob()
   },
+  dictationAvailable: async (language, signal) =>
+    (await request<{ available: boolean }>(`/api/voice/transcribe/${language}`, { signal })).available,
+  transcribeAudio: async (language, pcm, signal) =>
+    (await request<{ transcript: string }>(`/api/voice/transcribe/${language}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: pcm,
+      signal,
+    })).transcript,
   createTask: (title, dueDate) =>
     request<StudyTask>('/api/tasks', {
       method: 'POST',

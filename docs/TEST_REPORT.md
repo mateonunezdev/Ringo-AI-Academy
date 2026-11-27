@@ -2,7 +2,7 @@
 
 | Gate | Result |
 | --- | --- |
-| Backend pytest | 15 passed |
+| Backend pytest | 17 passed |
 | Backend Ruff | Passed |
 | Frontend Vitest | 7 passed |
 | Frontend ESLint | Passed |
@@ -20,11 +20,18 @@ The browser checks were performed against real services on ports 4175 and 8765.
 The working Codex preview reloaded and returned a Spanish tutor reply. Captures
 at 390 × 844 and 768 × 1024 showed no horizontal overflow.
 
-The baseline PipeWire monitor was silent. In Brave, synthesis had zero voices
-for es-ES. Clicking the reader invoked Speech Dispatcher and produced
-−21.07 dBFS RMS on the output monitor. A known English tutor reply sent
-through the real API route produced HTTP 204 and −18.25 dBFS RMS. These are
-digital output measurements. Physical speaker audibility was not verified.
-Brave reported microphone permission granted and local recognition
-`unavailable` for en-US and es-ES. No real transcript was produced. No
-microphone stream was opened and the monitor samples were not saved.
+The owner confirmed hearing the former Speech Dispatcher reader, with
+choppy delivery. Remote measured full-scale peaks. The new Piper WAVs for
+two complete tutor replies lasted 6.81 s in Spanish and 7.92 s in English.
+Their sample peaks were 22,936 of 32,768. The final Brave click through
+PipeWire completed playback and measured a peak of 23,070 with zero clipped
+samples on the physical output monitor. The owner still needs to assess
+the sound of the new voice.
+
+Vosk transcribed Spanish and English through the real API. Brave also
+recorded controlled synthetic signals routed to its capture stream. The
+editable drafts showed `hola buenos días la casa es azul` and
+`good morning the door is open`. The acoustic speaker-to-microphone
+attempt returned an empty draft. Cancellation was tested in Brave and
+no capture stream remained. The temporary test routing was removed and
+no test audio was saved.

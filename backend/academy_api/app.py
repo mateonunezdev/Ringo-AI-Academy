@@ -1,13 +1,13 @@
 # Codex drafted the Academy API and integrated the adapted voice preference model.
+import asyncio
 import json
-import shutil
-import subprocess
 from contextlib import asynccontextmanager
 from datetime import date
 from threading import Lock
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
@@ -16,6 +16,14 @@ from academy_api.database import Database
 from academy_api.reused.voice_preferences import VoicePreferences
 from academy_api.settings import Settings
 from academy_api.tutor import TutorService
+from academy_api.voice import (
+    MAX_PCM,
+    VoiceUnavailable,
+    dictation_available,
+    play_host,
+    synthesize_reply,
+    transcribe_pcm,
+)
 
 TrimmedTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)
@@ -52,6 +60,7 @@ def create_app() -> FastAPI:
     settings = Settings()
     database = Database(settings.database_path)
     local_reader = Lock()
+    local_dictation = Lock()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -130,11 +139,15 @@ def create_app() -> FastAPI:
     def tutor_message(payload: TutorRequest, request: Request) -> dict[str, str]:
         return request.app.state.tutor.reply(payload.message, payload.language, payload.level)
 
-    @app.post("/api/voice/read-latest", status_code=status.HTTP_204_NO_CONTENT)
-    def read_latest_reply(payload: ReadReplyRequest, request: Request) -> None:
-        # Codex fallback for the existing tutor, limited to its last saved answer.
+    def require_voice_origin(request: Request) -> None:
         if request.headers.get("origin") not in settings.origin_list:
             raise HTTPException(403, "Academy origin required")
+
+    @app.post("/api/voice/read-latest")
+    async def read_latest_reply(
+        payload: ReadReplyRequest, request: Request, output: Literal["wav", "host"] = "wav"
+    ) -> Response:
+        require_voice_origin(request)
         turns = request.app.state.tutor.history()
         if (
             len(turns) < 2
@@ -143,23 +156,50 @@ def create_app() -> FastAPI:
         ):
             raise HTTPException(409, "Reply is no longer current")
         language = "es" if turns[-2].get("metadata", {}).get("language") == "es" else "en"
-        executable = shutil.which("spd-say")
-        if not executable:
-            raise HTTPException(503, "Local reader unavailable")
         if not local_reader.acquire(blocking=False):
             raise HTTPException(409, "Local reader busy")
         try:
-            subprocess.run(  # noqa: S603
-                [executable, "-N", "ringo-academy", "-o", "espeak-ng", "-w",
-                 "-l", language, "--", payload.reply],
-                check=True,
-                timeout=25,
-                capture_output=True,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
+            wav = await run_in_threadpool(synthesize_reply, payload.reply, language)
+            if output == "host" and await play_host(wav, request.is_disconnected):
+                return Response(status_code=204, headers={"Cache-Control": "no-store"})
+        except VoiceUnavailable as error:
             raise HTTPException(503, "Local reader unavailable") from error
         finally:
             local_reader.release()
+        return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/voice/transcribe/{language}")
+    def voice_ready(language: Literal["en", "es"]) -> dict[str, bool]:
+        return {"available": dictation_available(language)}
+
+    @app.post("/api/voice/transcribe/{language}")
+    async def dictation(
+        language: Literal["en", "es"], request: Request, response: Response
+    ) -> dict[str, str]:
+        require_voice_origin(request)
+        if request.headers.get("content-type") != "application/octet-stream":
+            raise HTTPException(415, "Expected PCM16 audio")
+        if not local_dictation.acquire(blocking=False):
+            raise HTTPException(409, "Local dictation busy")
+        try:
+            pcm = bytearray()
+            try:
+                async with asyncio.timeout(5):
+                    async for chunk in request.stream():
+                        if len(pcm) + len(chunk) > MAX_PCM:
+                            raise HTTPException(413, "Audio exceeds 15 seconds")
+                        pcm.extend(chunk)
+            except TimeoutError as error:
+                raise HTTPException(408, "Audio upload timed out") from error
+            if len(pcm) < 6400 or len(pcm) % 2:
+                raise HTTPException(422, "Expected at least 200 ms of mono 16 kHz PCM16")
+            transcript = await run_in_threadpool(transcribe_pcm, bytes(pcm), language)
+            response.headers["Cache-Control"] = "no-store"
+            return {"transcript": transcript}
+        except VoiceUnavailable as error:
+            raise HTTPException(503, "Local dictation unavailable") from error
+        finally:
+            local_dictation.release()
 
     @app.get("/api/voice/preferences")
     def voice_preferences(request: Request) -> VoicePreferences:

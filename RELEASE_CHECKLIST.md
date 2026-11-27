@@ -16,7 +16,8 @@
 - [ ] Owner-recorded video URL added
 - [x] Dedicated tablet/mobile captures produced in Codex
 - [x] Local reader signal measured on the PipeWire output monitor in English and Spanish
-- [ ] Personally confirm speaker audibility and transcribe a known phrase on a supported browser
+- [x] Known synthetic Spanish and English phrases transcribed through Brave and Vosk
+- [ ] Owner listens to the new Piper output and assesses fluency
 - [ ] Final publication approval received
 - [ ] CS50 identity declarations confirmed by owner
 - [ ] Public-deployment controls and deployment-specific security review (only if approved)

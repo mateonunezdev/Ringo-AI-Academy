@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+voice = ["vosk==0.3.45"]
 dev = [
   "pip-audit>=2.7,<3.0",
   "pytest>=9.0.3,<10.0",

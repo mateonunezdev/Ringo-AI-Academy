@@ -39,7 +39,9 @@ function createApi(): AcademyApi {
     }),
     getTasks: async () => [],
     getTutorHistory: async () => [],
-    readTutorReplyLocally: async () => {},
+    readTutorReplyLocally: async () => { throw new Error('Reader unavailable') },
+    dictationAvailable: async () => false,
+    transcribeAudio: async () => '',
     createTask: async (title, dueDate) => ({
       id: 1,
       title,
@@ -100,31 +102,24 @@ test('loads saved tutor turns when the workspace opens', async () => {
   expect(within(tutor).getByText('Prior answer')).toBeVisible()
 })
 
-test('uses the local reader when the browser has no local voices', async () => {
+test('uses the local reader and keeps text available on failure', async () => {
   const api = createApi()
   api.getTutorHistory = async () => [{ role: 'assistant', content: 'Prior answer' }]
   const read = vi.spyOn(api, 'readTutorReplyLocally')
-  vi.stubGlobal('speechSynthesis', { getVoices: () => [] })
-  try {
-    render(<App api={api} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Listen to reply' }))
-    expect(read).toHaveBeenCalledOnce()
-  } finally {
-    vi.unstubAllGlobals()
-  }
+  render(<App api={api} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Listen to reply' }))
+  expect(read).toHaveBeenCalledOnce()
+  expect(await screen.findByRole('status')).toHaveTextContent(/available as text/i)
 })
 
-test('does not start recognition if the browser cannot guarantee local processing', async () => {
-  const start = vi.fn()
-  vi.stubGlobal('SpeechRecognition', class { start = start })
-  try {
-    render(<App api={createApi()} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Use voice input' }))
-    expect(start).not.toHaveBeenCalled()
-    expect(await screen.findByRole('status')).toHaveTextContent(/on-device/i)
-  } finally {
-    vi.unstubAllGlobals()
-  }
+test('keeps typing available when microphone capture is unsupported', async () => {
+  const api = createApi()
+  const transcribe = vi.spyOn(api, 'transcribeAudio')
+  render(<App api={api} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Use voice input' }))
+  expect(transcribe).not.toHaveBeenCalled()
+  expect(await screen.findByRole('status')).toHaveTextContent(/on-device/i)
+  expect(screen.getByRole('textbox', { name: /what would you/i })).toBeEnabled()
 })
 
 test('task form adds a study task to the visible plan', async () => {
