@@ -26,3 +26,20 @@ Official instructions verified: <https://cs50.harvard.edu/x/project/>.
    `submit50 cs50/problems/2026/x/project` from that directory.
 4. Open the official Gradebook a few minutes later and verify the recorded
    result. If eligible, claim the certificate there before the deadline.
+
+## Personal contribution review
+
+- Trace the original conversation model into `TutorService` and the original
+  voice preferences into the settings route. Compare the cited original files
+  with the adaptations and record your own specific contribution to each.
+  Provider contracts, voice-style checks, and FTS5 run in standalone tests.
+- Review the Codex-authored UI, routes, SQLite integration, guided tutor,
+  lesson seed, tests, and voice fallback. Identify what you can substantiate
+  as your own design or implementation. Use Git records to locate changes.
+- A possible substantive personal contribution is designing and implementing
+  the checkpoint feedback students use to learn from an incorrect answer.
+  Another is designing and implementing a staged hint policy for an existing
+  programming topic, with examples and tests you can explain. Choose and
+  implement the work yourself if needed. A screen reader, magnification,
+  keyboard navigation, or dictation for entering your own code can support
+  that work. These are options for you to evaluate and are outside this patch.

@@ -7,6 +7,10 @@ packaging. Codex also adapted the five retained components, verified the
 application, and drafted the documentation. The original logic and the
 specific adaptations are credited in the retained modules.
 
+Codex authored the browser speech lifecycle and feedback, the optional
+Speech Dispatcher fallback, and the voice regression tests and measurements.
+The pre-existing Ringo preference model remains in use for the settings API.
+
 Files containing substantive assisted code include a direct comment where that
 context is academically material, especially `backend/academy_api/content.py`
 and every file under `backend/academy_api/reused/`. This document provides the

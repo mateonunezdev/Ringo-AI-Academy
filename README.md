@@ -31,11 +31,14 @@ The tutor works without a commercial API. Its built-in guided mode recognizes
 common learning topics and responds with a mental model and a next step instead
 of pretending to be a remote model. Messages are saved in the Academy's own
 SQLite database through the adapted Ringo conversation model and
-reappear when the workspace reloads. Browser
-speech recognition and synthesis are offered only when the browser exposes
-those capabilities. Text always remains available. Browser voice uses the
-interface language. The separate preference API does not control browser
-speech in this version. Version 1.0.0 deliberately
+reappear when the workspace reloads. Reading uses a local browser voice in
+the reply's language when available. On a Linux desktop that already has
+Speech Dispatcher and its eSpeak NG module, Academy can read the latest
+saved reply through the host's speakers. Dictation requires explicit
+activation, microphone permission, and a supported on-device recognizer in
+the interface language. Dictation was unavailable in the tested Brave session.
+Text always remains available. The voice preference API is independent of
+these playback and dictation paths. Version 1.0.0 deliberately
 does not execute learner code. Adding a runner without a resource-isolated
 sandbox would create unacceptable host risk.
 
@@ -106,7 +109,7 @@ cd ../frontend && npm run lint && npm test && npm run build && npm audit
 cd ../backend && ../.venv/bin/python -m pip_audit
 ```
 
-At the current checkpoint, 14 backend tests and 5 frontend tests pass. The
+At the current checkpoint, 15 backend tests and 7 frontend tests pass. The
 production build succeeds; real browser flows for progress, tutoring, tasks,
 language, and theme pass. Both dependency audits report zero known
 vulnerabilities. See `TEST_RESULTS.md` and `docs/SECURITY_REPORT.md` for exact

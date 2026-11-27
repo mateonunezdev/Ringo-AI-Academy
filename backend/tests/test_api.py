@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from pytest import MonkeyPatch
 
 
 def test_health_exposes_version_without_environment_details(client: TestClient) -> None:
@@ -6,6 +7,30 @@ def test_health_exposes_version_without_environment_details(client: TestClient) 
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": "1.0.0"}
+
+
+def test_local_reader_uses_saved_reply_and_rejects_foreign_origins(
+    client: TestClient, monkeypatch: MonkeyPatch
+) -> None:
+    calls = []
+    monkeypatch.setattr("academy_api.app.shutil.which", lambda _: "/usr/bin/spd-say")
+    monkeypatch.setattr("academy_api.app.subprocess.run", lambda args, **_: calls.append(args))
+    reply = client.post(
+        "/api/tutor/messages", json={"message": "¿Cómo funciona un bucle?", "language": "es"}
+    ).json()["reply"]
+    route = "/api/voice/read-latest"
+    body = {"reply": reply}
+    assert client.post(
+        route, json=body, headers={"Origin": "https://example.com"}
+    ).status_code == 403
+    assert client.post(
+        route, json={"reply": "Unrelated"}, headers={"Origin": "http://127.0.0.1:4175"}
+    ).status_code == 409
+    assert client.post(
+        route, json=body, headers={"Origin": "http://127.0.0.1:4175"}
+    ).status_code == 204
+    assert len(calls) == 1
+    assert calls[0][-3:] == ["es", "--", reply]
 
 
 def test_curriculum_contains_eight_supported_tracks_in_both_languages(

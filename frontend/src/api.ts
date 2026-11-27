@@ -4,6 +4,7 @@ export type Language = 'en' | 'es'
 export interface TutorTurn {
   role: 'user' | 'assistant'
   content: string
+  metadata?: { language?: Language }
 }
 
 export type LocalizedText = Record<Language, string>
@@ -51,6 +52,7 @@ export interface AcademyApi {
   getDashboard(): Promise<Dashboard>
   getTasks(): Promise<StudyTask[]>
   getTutorHistory(): Promise<TutorTurn[]>
+  readTutorReplyLocally(reply: string): Promise<void>
   createTask(title: string, dueDate: string | null): Promise<StudyTask>
   completeActivity(activityId: number): Promise<{ completed: boolean }>
   sendTutorMessage(
@@ -77,6 +79,14 @@ export const academyApi: AcademyApi = {
   getDashboard: () => request<Dashboard>('/api/dashboard'),
   getTasks: () => request<StudyTask[]>('/api/tasks'),
   getTutorHistory: () => request<TutorTurn[]>('/api/tutor/history'),
+  readTutorReplyLocally: async (reply) => {
+    const response = await fetch('/api/voice/read-latest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reply }),
+    })
+    if (!response.ok) throw new Error(`Local reader HTTP ${response.status}`)
+  },
   createTask: (title, dueDate) =>
     request<StudyTask>('/api/tasks', {
       method: 'POST',

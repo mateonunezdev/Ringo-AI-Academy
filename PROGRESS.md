@@ -13,7 +13,7 @@
   voice-style, and FTS logic while preserving the Academy's isolation.
 - Implemented the bilingual curriculum, persistence, tutor, task, dashboard,
   responsive UI, light/dark themes, and progressive browser voice controls.
-- Verified 14 backend tests, 5 frontend tests, the production build, browser
+- Verified 15 backend tests, 7 frontend tests, the production build, browser
   flows, Ruff, `npm audit`, `pip-audit`, and a Standard Codex Security scan.
 - Remediated the initially detected Vitest and pytest advisories.
 
@@ -29,7 +29,8 @@
 
 ## Pending owner-controlled steps
 
-- Personally check audible playback and microphone transcription on a supported device.
+- Personally check speaker audibility. Verify microphone transcription on a
+  browser with on-device recognition for the selected language.
 - Review the implementation and academic disclosure in the owner's own words.
 - Record and upload the final demo video, then replace the placeholder URL.
 - Confirm CS50 identity declarations and authorize academic submission.

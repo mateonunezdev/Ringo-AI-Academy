@@ -7,8 +7,12 @@
    label tells you when the built-in local guide is answering.
 5. Add one concrete task to the study plan.
 6. Use the language and theme controls in the header.
-7. When voice controls appear, microphone and speech behavior depend on the
-   browser. Text remains available at all times.
+7. Use **Listen to reply** for speech. On Linux the fallback plays through
+   the desktop running the API. **Use voice input** checks whether the
+   browser can transcribe locally and asks for microphone permission if needed.
+   Cancel with the same button. The attempt ends after 15 seconds at most.
+   A transcript enters the editable draft. It is sent only if you submit it.
+   Typing remains available at all times.
 
 Progress, tasks, preferences, and tutor history are stored locally. Do not enter
 sensitive personal information into tutor prompts.

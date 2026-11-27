@@ -1,5 +1,5 @@
 // Codex drafted the Academy workspace and wired saved tutor turns into initial loading.
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
   BookOpen,
@@ -32,6 +32,18 @@ const copy = {
     provider: 'Local guided mode',
     listen: 'Listen to reply',
     voice: 'Use voice input',
+    stopVoice: 'Cancel voice input',
+    voiceConsent: 'Start on-device microphone capture for up to 15 seconds',
+    voiceUnavailable: 'On-device dictation is unavailable. You can type your question.',
+    voiceChecking: 'Checking on-device dictation…',
+    voiceActive: 'Listening on this device…',
+    voiceNoResult: 'Dictation ended without a transcript. You can type your question.',
+    voiceReady: 'Transcript added to your draft.',
+    voiceError: 'Dictation unavailable',
+    reading: 'Reading the tutor reply…',
+    localReading: 'Reading through the local speech service…',
+    readEnded: 'The speech engine finished.',
+    readError: 'Audio reading unavailable. The reply is available as text.',
     tasks: 'Study plan',
     newTask: 'New study task',
     taskPlaceholder: 'e.g. Review Python loops',
@@ -58,6 +70,18 @@ const copy = {
     provider: 'Modo guiado local',
     listen: 'Escuchar respuesta',
     voice: 'Usar entrada de voz',
+    stopVoice: 'Cancelar entrada de voz',
+    voiceConsent: 'Iniciar captura local del micrófono durante un máximo de 15 segundos',
+    voiceUnavailable: 'El dictado en el dispositivo no está disponible. Puedes escribir tu pregunta.',
+    voiceChecking: 'Comprobando el dictado en el dispositivo…',
+    voiceActive: 'Escuchando en este dispositivo…',
+    voiceNoResult: 'El dictado terminó sin transcripción. Puedes escribir tu pregunta.',
+    voiceReady: 'Transcripción añadida al borrador.',
+    voiceError: 'Dictado no disponible',
+    reading: 'Leyendo la respuesta del tutor…',
+    localReading: 'Leyendo mediante el servicio de voz local…',
+    readEnded: 'El motor de voz terminó.',
+    readError: 'Lectura de audio no disponible. Puedes leer la respuesta en pantalla.',
     tasks: 'Plan de estudio',
     newTask: 'Nueva tarea de estudio',
     taskPlaceholder: 'Ej. Repasar bucles de Python',
@@ -83,12 +107,26 @@ type SpeechRecognitionEventLike = Event & {
 
 type SpeechRecognitionLike = {
   lang: string
+  processLocally?: boolean
+  continuous: boolean
   interimResults: boolean
   onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onstart: (() => void) | null
+  onaudiostart: (() => void) | null
+  onerror: ((event: Event & { error: string }) => void) | null
+  onend: (() => void) | null
   start(): void
+  abort(): void
 }
 
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike
+type SpeechRecognitionConstructor = {
+  new (): SpeechRecognitionLike
+  available?(options: { langs: string[]; processLocally: boolean }): Promise<string>
+}
+
+function speechLocale(language: Language) {
+  return language === 'es' ? 'es-ES' : 'en-US'
+}
 
 function speechRecognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const speechWindow = window as typeof window & {
@@ -112,6 +150,11 @@ export default function App({ api = academyApi }: AppProps) {
   const [tutorTurns, setTutorTurns] = useState<TutorTurn[]>([])
   const [tutorBusy, setTutorBusy] = useState(false)
   const [taskTitle, setTaskTitle] = useState('')
+  const [voiceStatus, setVoiceStatus] = useState('')
+  const [dictating, setDictating] = useState(false)
+  const [reading, setReading] = useState(false)
+  const stopDictation = useRef<(() => void) | null>(null)
+  const stopReading = useRef<(() => void) | null>(null)
 
   const t = copy[language]
 
@@ -147,12 +190,24 @@ export default function App({ api = academyApi }: AppProps) {
     document.documentElement.lang = language
   }, [dark, language])
 
+  useEffect(() => {
+    function stopVoice() {
+      stopDictation.current?.()
+      stopReading.current?.()
+    }
+    window.addEventListener('pagehide', stopVoice)
+    return () => {
+      window.removeEventListener('pagehide', stopVoice)
+      stopVoice()
+    }
+  }, [])
+
   const track = curriculum?.tracks[selectedTrack]
   const activity = track?.activities[selectedActivity]
-  const lastReply = useMemo(
-    () => [...tutorTurns].reverse().find((turn) => turn.role === 'assistant')?.content,
-    [tutorTurns],
-  )
+  const replyIndex = tutorTurns.reduce((latest, turn, index) =>
+    turn.role === 'assistant' ? index : latest, -1)
+  const lastReply = tutorTurns[replyIndex]?.content
+  const replyLanguage = tutorTurns[replyIndex - 1]?.metadata?.language ?? language
 
   async function completeActivity(current: Activity) {
     await api.completeActivity(current.id)
@@ -168,7 +223,7 @@ export default function App({ api = academyApi }: AppProps) {
     event.preventDefault()
     const message = tutorInput.trim()
     if (!message || tutorBusy) return
-    setTutorTurns((turns) => [...turns, { role: 'user', content: message }])
+    setTutorTurns((turns) => [...turns, { role: 'user', content: message, metadata: { language } }])
     setTutorInput('')
     setTutorBusy(true)
     try {
@@ -190,22 +245,170 @@ export default function App({ api = academyApi }: AppProps) {
     }
   }
 
-  function startVoiceInput() {
+  // Codex added on-device gating, bounded sessions, and speech diagnostics.
+  async function startVoiceInput() {
+    if (stopDictation.current) {
+      stopDictation.current()
+      setVoiceStatus(t.voiceNoResult)
+      return
+    }
     const Recognition = speechRecognitionConstructor()
-    if (!Recognition) return
+    if (!Recognition?.available || !window.isSecureContext) {
+      console.info('[Academy voice] recognition: on-device capability unavailable')
+      setVoiceStatus(t.voiceUnavailable)
+      return
+    }
     const recognition = new Recognition()
-    recognition.lang = language === 'es' ? 'es-EC' : 'en-US'
+    if (!('processLocally' in recognition)) {
+      setVoiceStatus(t.voiceUnavailable)
+      return
+    }
+    recognition.lang = speechLocale(language)
+    recognition.processLocally = true
+    recognition.continuous = false
     recognition.interimResults = false
-    recognition.onresult = (event) => setTutorInput(event.results[0][0].transcript)
-    recognition.start()
+    let started = false
+    let transcript = ''
+    function finish(message: string, abort = false) {
+      if (stopDictation.current !== cancel) return
+      stopDictation.current = null
+      window.clearTimeout(timer)
+      setDictating(false)
+      setVoiceStatus(message)
+      if (abort && started) recognition.abort()
+    }
+    const cancel = () => finish(t.voiceNoResult, true)
+    const timer = window.setTimeout(cancel, 15_000)
+    stopDictation.current = cancel
+    setDictating(true)
+    setVoiceStatus(t.voiceChecking)
+    recognition.onstart = () => console.info('[Academy voice] recognition: onstart')
+    recognition.onaudiostart = () => {
+      console.info('[Academy voice] recognition: onaudiostart')
+      if (stopDictation.current === cancel) setVoiceStatus(t.voiceActive)
+    }
+    recognition.onresult = (event) => {
+      if (stopDictation.current !== cancel) return
+      transcript = event.results[0][0].transcript.trim()
+      if (transcript) setTutorInput(transcript)
+      finish(transcript ? t.voiceReady : t.voiceNoResult, true)
+    }
+    recognition.onerror = (event) => {
+      console.info('[Academy voice] recognition: onerror', event.error)
+      finish(`${t.voiceError} (${event.error}). ${t.voiceNoResult}`, true)
+    }
+    recognition.onend = () => {
+      console.info('[Academy voice] recognition: onend', { hasTranscript: Boolean(transcript) })
+      finish(transcript ? t.voiceReady : t.voiceNoResult)
+    }
+    try {
+      const permission = await navigator.permissions?.query({ name: 'microphone' as PermissionName })
+        .then((result) => result.state).catch(() => undefined)
+      if (stopDictation.current !== cancel) return
+      if (permission === 'denied') {
+        console.info('[Academy voice] recognition: microphone permission denied')
+        finish(`${t.voiceError} (not-allowed). ${t.voiceNoResult}`)
+        return
+      }
+      const availability = await Recognition.available({
+        langs: [recognition.lang], processLocally: true,
+      })
+      console.info(`[Academy voice] recognition lang=${recognition.lang} permission=${permission ?? 'unknown'} availability=${availability}`)
+      if (stopDictation.current !== cancel) return
+      if (availability !== 'available') {
+        finish(t.voiceUnavailable)
+        return
+      }
+      recognition.start()
+      started = true
+    } catch (error) {
+      console.info('[Academy voice] recognition could not start', error)
+      finish(t.voiceUnavailable, true)
+    }
   }
 
   function speakReply() {
-    if (!lastReply || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(lastReply)
-    utterance.lang = language === 'es' ? 'es-EC' : 'en-US'
-    window.speechSynthesis.speak(utterance)
+    if (!lastReply || stopReading.current) return
+    const reply = lastReply
+    const synthesis = window.speechSynthesis
+    const lang = speechLocale(replyLanguage)
+    const voices = synthesis?.getVoices() ?? []
+    const matching = voices.filter((voice) => voice.localService
+      && voice.lang.toLowerCase().split(/[-_]/)[0] === replyLanguage)
+    const voice = matching.find((candidate) => candidate.lang.toLowerCase() === lang.toLowerCase())
+      ?? matching[0]
+    console.info(`[Academy voice] synthesis lang=${lang} voices=${voices.length} localMatches=${matching.length} selected=${voice?.lang ?? 'none'}`)
+
+    let utterance: SpeechSynthesisUtterance | undefined
+    let timer: number | undefined
+    function finish(message: string) {
+      if (stopReading.current !== cancel) return
+      stopReading.current = null
+      window.clearTimeout(timer)
+      setReading(false)
+      setVoiceStatus(message)
+    }
+    function cancel() {
+      finish('')
+      if (utterance) synthesis.cancel()
+    }
+    async function playLocally() {
+      window.clearTimeout(timer)
+      if (utterance) {
+        utterance.onerror = null
+        utterance.onend = null
+        synthesis.cancel()
+        utterance = undefined
+      }
+      setVoiceStatus(t.localReading)
+      try {
+        await api.readTutorReplyLocally(reply)
+        console.info('[Academy voice] local reader finished')
+        finish(t.readEnded)
+      } catch (error) {
+        console.info('[Academy voice] local reader failed', error)
+        finish(t.readError)
+      }
+    }
+    stopReading.current = cancel
+    setReading(true)
+    if (!voice || !window.SpeechSynthesisUtterance) {
+      void playLocally()
+      return
+    }
+    utterance = new SpeechSynthesisUtterance(reply)
+    let synthesisStarted = false
+    utterance.voice = voice
+    utterance.lang = voice.lang
+    utterance.onstart = () => {
+      synthesisStarted = true
+      console.info('[Academy voice] synthesis: onstart')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        cancel()
+        setVoiceStatus(t.readError)
+      }, 25_000)
+    }
+    utterance.onend = () => {
+      console.info('[Academy voice] synthesis: onend')
+      if (synthesisStarted) finish(t.readEnded)
+      else void playLocally()
+    }
+    utterance.onerror = (event) => {
+      console.info('[Academy voice] synthesis: onerror', event.error)
+      void playLocally()
+    }
+    setVoiceStatus(t.reading)
+    timer = window.setTimeout(() => {
+      console.info('[Academy voice] synthesis: no start event')
+      void playLocally()
+    }, 4_000)
+    try {
+      synthesis.speak(utterance)
+    } catch (error) {
+      console.info('[Academy voice] synthesis could not start', error)
+      void playLocally()
+    }
   }
 
   async function addTask(event: FormEvent) {
@@ -368,13 +571,14 @@ export default function App({ api = academyApi }: AppProps) {
                 maxLength={4000}
               />
               <div className="form-actions">
-                {speechRecognitionConstructor() && (
-                  <button type="button" className="icon-button" onClick={startVoiceInput} aria-label={t.voice}>
+                <button type="button" className="icon-button" disabled={reading}
+                  title={t.voiceConsent}
+                  onClick={() => void startVoiceInput()} aria-label={dictating ? t.stopVoice : t.voice}>
                     <Mic size={18} />
-                  </button>
-                )}
-                {lastReply && 'speechSynthesis' in window && (
-                  <button type="button" className="icon-button" onClick={speakReply} aria-label={t.listen}>
+                </button>
+                {lastReply && (
+                  <button type="button" className="icon-button" disabled={reading || dictating}
+                    onClick={speakReply} aria-label={t.listen}>
                     <Volume2 size={18} />
                   </button>
                 )}
@@ -383,6 +587,7 @@ export default function App({ api = academyApi }: AppProps) {
                 </button>
               </div>
             </form>
+            {voiceStatus && <p className="tutor-hint" role="status">{voiceStatus}</p>}
           </section>
 
           <section className="tasks-card" aria-labelledby="tasks-title">

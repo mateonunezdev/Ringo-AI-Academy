@@ -14,12 +14,18 @@ submission. Adapted copies retain file-level notices.
 | `reused/provider_base.py` | `agent/providers/base.py` | Standalone contract tests. Tutor uses deterministic built-in replies. |
 | `reused/conversation.py` | `conversation/manager.py` | Live tutor message history, persisted in Academy SQLite. |
 | `reused/conversation_style.py` | `voice/conversation_style.py` | Standalone checks covered by tests. |
-| `reused/voice_preferences.py` | `voice/preferences.py` | Live API preference validation and storage. Browser speech is independent. |
+| `reused/voice_preferences.py` | `voice/preferences.py` | Live API preference validation and storage. Playback and dictation are independent. |
 | `reused/fts_memory.py` | `brain/fts_memory.py` | Standalone search tests. No search endpoint or interface. |
 
 No Git history, private data, models, credentials, assets, commercial
 orchestration, autonomous agents, Ringo Prime code, training code, or system
 tools were copied.
+
+The desktop fallback invokes the system's Speech Dispatcher and eSpeak NG
+installation. Academy does not bundle those programs or their voice assets.
+The Ringo eSpeak, Flite and faster-whisper adapters were reviewed from the
+committed snapshot. Their original binaries, models, or private adapter
+interfaces are not dependencies of Academy.
 
 ## Third-party packages
 

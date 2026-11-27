@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 
 import App from '../src/App'
 import type { AcademyApi } from '../src/api'
@@ -38,6 +39,7 @@ function createApi(): AcademyApi {
     }),
     getTasks: async () => [],
     getTutorHistory: async () => [],
+    readTutorReplyLocally: async () => {},
     createTask: async (title, dueDate) => ({
       id: 1,
       title,
@@ -96,6 +98,33 @@ test('loads saved tutor turns when the workspace opens', async () => {
   const tutor = await screen.findByRole('region', { name: /ringo ai tutor/i })
   expect(within(tutor).getByText('Prior question')).toBeVisible()
   expect(within(tutor).getByText('Prior answer')).toBeVisible()
+})
+
+test('uses the local reader when the browser has no local voices', async () => {
+  const api = createApi()
+  api.getTutorHistory = async () => [{ role: 'assistant', content: 'Prior answer' }]
+  const read = vi.spyOn(api, 'readTutorReplyLocally')
+  vi.stubGlobal('speechSynthesis', { getVoices: () => [] })
+  try {
+    render(<App api={api} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Listen to reply' }))
+    expect(read).toHaveBeenCalledOnce()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('does not start recognition if the browser cannot guarantee local processing', async () => {
+  const start = vi.fn()
+  vi.stubGlobal('SpeechRecognition', class { start = start })
+  try {
+    render(<App api={createApi()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Use voice input' }))
+    expect(start).not.toHaveBeenCalled()
+    expect(await screen.findByRole('status')).toHaveTextContent(/on-device/i)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 test('task form adds a study task to the visible plan', async () => {

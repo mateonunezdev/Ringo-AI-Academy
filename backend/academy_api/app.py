@@ -1,7 +1,10 @@
 # Codex drafted the Academy API and integrated the adapted voice preference model.
 import json
+import shutil
+import subprocess
 from contextlib import asynccontextmanager
 from datetime import date
+from threading import Lock
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -28,6 +31,10 @@ class TaskRequest(BaseModel):
     due_date: date | None = None
 
 
+class ReadReplyRequest(BaseModel):
+    reply: str = Field(min_length=1, max_length=1600)
+
+
 class TutorRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     language: Literal["en", "es"] = "es"
@@ -44,6 +51,7 @@ class TutorRequest(BaseModel):
 def create_app() -> FastAPI:
     settings = Settings()
     database = Database(settings.database_path)
+    local_reader = Lock()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -121,6 +129,37 @@ def create_app() -> FastAPI:
     @app.post("/api/tutor/messages", status_code=status.HTTP_201_CREATED)
     def tutor_message(payload: TutorRequest, request: Request) -> dict[str, str]:
         return request.app.state.tutor.reply(payload.message, payload.language, payload.level)
+
+    @app.post("/api/voice/read-latest", status_code=status.HTTP_204_NO_CONTENT)
+    def read_latest_reply(payload: ReadReplyRequest, request: Request) -> None:
+        # Codex fallback for the existing tutor, limited to its last saved answer.
+        if request.headers.get("origin") not in settings.origin_list:
+            raise HTTPException(403, "Academy origin required")
+        turns = request.app.state.tutor.history()
+        if (
+            len(turns) < 2
+            or turns[-1]["role"] != "assistant"
+            or turns[-1]["content"] != payload.reply
+        ):
+            raise HTTPException(409, "Reply is no longer current")
+        language = "es" if turns[-2].get("metadata", {}).get("language") == "es" else "en"
+        executable = shutil.which("spd-say")
+        if not executable:
+            raise HTTPException(503, "Local reader unavailable")
+        if not local_reader.acquire(blocking=False):
+            raise HTTPException(409, "Local reader busy")
+        try:
+            subprocess.run(  # noqa: S603
+                [executable, "-N", "ringo-academy", "-o", "espeak-ng", "-w",
+                 "-l", language, "--", payload.reply],
+                check=True,
+                timeout=25,
+                capture_output=True,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            raise HTTPException(503, "Local reader unavailable") from error
+        finally:
+            local_reader.release()
 
     @app.get("/api/voice/preferences")
     def voice_preferences(request: Request) -> VoicePreferences:

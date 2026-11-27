@@ -7,8 +7,10 @@
 - Quiz scoring is reachable through the API. The UI displays checkpoint prompts
   with manual completion.
 - Student code is not executed.
-- Browser speech support varies. Audio output and microphone transcription
-  remain unverified in the Codex preview.
+- Speech Dispatcher playback was measured at the host output monitor. Physical
+  speaker audibility was not checked. Brave exposed zero synthesis voices and
+  no on-device recognizer for either tested language. Real dictation remains
+  unverified and falls back to typing.
 - Tutor history has no UI for deletion or retention controls yet.
 - Desktop, mobile and tablet captures were produced in the Codex chat.
   The final video URL is pending.

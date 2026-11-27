@@ -13,6 +13,7 @@ The development OpenAPI interface is available at `/api/docs`.
 | GET | `/api/tutor/history` | Local tutor history |
 | POST | `/api/tutor/messages` | Guided tutor response |
 | GET/PUT | `/api/voice/preferences` | Validated voice settings |
+| POST | `/api/voice/read-latest` | Local desktop playback of the latest saved reply. Requires an allowed Origin and matching JSON `reply`. |
 
 The API has no authentication because version 1.0.0 is loopback-only. Do not
 expose it to the internet.
