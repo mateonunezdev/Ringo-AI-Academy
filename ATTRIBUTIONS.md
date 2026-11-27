@@ -7,13 +7,13 @@ Daniel Núñez. Git history at source snapshot
 `76090800dd74a3f131f079374305b3141a2234b1` showed the selected files were
 authored only by Mateo Daniel Núñez. Adapted copies retain file-level notices.
 
-| Academy file | Ringo source | Treatment |
+| Academy file | Ringo source | Use in v1.0.0 |
 | --- | --- | --- |
-| `reused/provider_base.py` | `agent/providers/base.py` | Sanitized and reused |
-| `reused/conversation.py` | `conversation/manager.py` | Persistence adapted |
-| `reused/conversation_style.py` | `voice/conversation_style.py` | Product wording adapted |
-| `reused/voice_preferences.py` | `voice/preferences.py` | Private paths removed |
-| `reused/fts_memory.py` | `brain/fts_memory.py` | Reused with safer token handling |
+| `reused/provider_base.py` | `agent/providers/base.py` | Standalone contract tests. Tutor uses deterministic built-in replies. |
+| `reused/conversation.py` | `conversation/manager.py` | Live tutor message history, persisted in Academy SQLite. |
+| `reused/conversation_style.py` | `voice/conversation_style.py` | Standalone checks covered by tests. |
+| `reused/voice_preferences.py` | `voice/preferences.py` | Live API preference validation and storage. Browser speech is independent. |
+| `reused/fts_memory.py` | `brain/fts_memory.py` | Standalone search tests. No search endpoint or interface. |
 
 No Git history, private data, models, credentials, assets, commercial
 orchestration, autonomous agents, Ringo Prime code, training code, or system

@@ -1,9 +1,11 @@
 # AI assistance disclosure
 
-Codex assisted with repository setup, architecture integration, test design,
-clean-room implementation, adaptation of owner-authored components, bilingual
-draft content, UI styling, accessibility checks, dependency updates, security
-review, and documentation on 2026-11-27.
+Mateo Daniel Núñez authored the pre-existing Ringo code listed in
+`ATTRIBUTIONS.md`. Codex drafted the new Academy frontend, FastAPI routes,
+SQLite integration, deterministic tutor, bilingual seed, tests, and local
+packaging. Codex also adapted the five retained components, verified the
+application, and drafted the documentation. The original logic and the
+specific adaptations are credited in the retained modules.
 
 Files containing substantive assisted code include a direct comment where that
 context is academically material, especially `backend/academy_api/content.py`

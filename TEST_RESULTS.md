@@ -6,7 +6,7 @@ Checkpoint date: 2026-11-27
 | --- | --- | --- |
 | Backend API/domain | Pass | 14 pytest tests |
 | Python lint | Pass | Ruff: all checks passed |
-| Frontend behavior | Pass | 4 Vitest tests |
+| Frontend behavior | Pass | 5 Vitest tests, including persisted tutor history |
 | Frontend lint | Pass | ESLint flat configuration |
 | Production bundle | Pass | Vite 6.4.6 build |
 | Browser flows | Pass | completion, persistence, tutor, tasks, language, light/dark |

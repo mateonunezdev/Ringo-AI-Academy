@@ -37,6 +37,7 @@ function createApi(): AcademyApi {
       tutor_messages: 0,
     }),
     getTasks: async () => [],
+    getTutorHistory: async () => [],
     createTask: async (title, dueDate) => ({
       id: 1,
       title,
@@ -81,6 +82,20 @@ test('local tutor shows its provider and appends the reply', async () => {
 
   expect(await within(tutor).findByText(/a loop repeats/i)).toBeVisible()
   expect(within(tutor).getByText(/local guided mode/i)).toBeVisible()
+})
+
+test('loads saved tutor turns when the workspace opens', async () => {
+  // Codex drafted this regression test for the existing history endpoint.
+  const api = createApi()
+  api.getTutorHistory = async () => [
+    { role: 'user', content: 'Prior question' },
+    { role: 'assistant', content: 'Prior answer' },
+  ]
+  render(<App api={api} />)
+
+  const tutor = await screen.findByRole('region', { name: /ringo ai tutor/i })
+  expect(within(tutor).getByText('Prior question')).toBeVisible()
+  expect(within(tutor).getByText('Prior answer')).toBeVisible()
 })
 
 test('task form adds a study task to the visible plan', async () => {

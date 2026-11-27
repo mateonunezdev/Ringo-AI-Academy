@@ -1,3 +1,4 @@
+// Codex drafted the Academy workspace and wired saved tutor turns into initial loading.
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import {
   ArrowUp,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react'
 
 import { AcademyApi, academyApi, Language, StudyTask } from './api'
-import type { Activity, Curriculum, Dashboard } from './api'
+import type { Activity, Curriculum, Dashboard, TutorTurn } from './api'
 import './styles.css'
 
 const copy = {
@@ -76,11 +77,6 @@ interface AppProps {
   api?: AcademyApi
 }
 
-interface TutorTurn {
-  role: 'user' | 'assistant'
-  content: string
-}
-
 type SpeechRecognitionEventLike = Event & {
   results: { 0: { 0: { transcript: string } } }
 }
@@ -123,14 +119,16 @@ export default function App({ api = academyApi }: AppProps) {
     setLoading(true)
     setError('')
     try {
-      const [nextCurriculum, nextDashboard, nextTasks] = await Promise.all([
+      const [nextCurriculum, nextDashboard, nextTasks, savedTurns] = await Promise.all([
         api.getCurriculum(),
         api.getDashboard(),
         api.getTasks(),
+        api.getTutorHistory(),
       ])
       setCurriculum(nextCurriculum)
       setDashboard(nextDashboard)
       setTasks(nextTasks)
+      setTutorTurns(savedTurns)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t.loadError)
     } finally {
@@ -375,7 +373,7 @@ export default function App({ api = academyApi }: AppProps) {
                     <Mic size={18} />
                   </button>
                 )}
-                {lastReply && (
+                {lastReply && 'speechSynthesis' in window && (
                   <button type="button" className="icon-button" onClick={speakReply} aria-label={t.listen}>
                     <Volume2 size={18} />
                   </button>

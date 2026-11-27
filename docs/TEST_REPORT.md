@@ -4,7 +4,7 @@
 | --- | --- |
 | Backend pytest | 14 passed |
 | Backend Ruff | Passed |
-| Frontend Vitest | 4 passed |
+| Frontend Vitest | 5 passed |
 | Frontend ESLint | Passed |
 | TypeScript + Vite production build | Passed |
 | Browser console | 0 errors/warnings |
@@ -17,7 +17,7 @@
 | `pip-audit` | 0 known vulnerabilities |
 
 The browser checks were performed against real services on ports 4175 and 8765.
-Voice controls were present, but an audible or microphone-permission test was
-not performed automatically. Mobile CSS exists; a dedicated device viewport
-capture remains pending. A real full-page desktop capture was produced from the
-running application and delivered with the local checkpoint.
+The working Codex preview reloaded and returned a Spanish tutor reply. Captures
+at 390 × 844 and 768 × 1024 showed no horizontal overflow. The browser accepted
+the speech synthesis action without a console error. Audible output and
+microphone transcription were not verified.

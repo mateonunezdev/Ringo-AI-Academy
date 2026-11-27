@@ -3,7 +3,8 @@
 Source: services/ringo-core/ringo_core/brain/fts_memory.py
 Snapshot: 76090800dd74a3f131f079374305b3141a2234b1
 Author: Mateo Daniel Núñez
-AI assistance: documentation generalized from private memory to Academy search.
+AI assistance: generalized the documentation and excluded operator words and
+standalone numbers from query tokenization.
 """
 
 import re

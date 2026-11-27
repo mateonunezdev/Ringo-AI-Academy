@@ -4,7 +4,7 @@ Source: services/ringo-core/ringo_core/voice/preferences.py
 Snapshot: 76090800dd74a3f131f079374305b3141a2234b1
 Author: Mateo Daniel Núñez
 AI assistance: removed the commercial database dependency and private default
-model path; added a browser-language preference used by the Academy UI.
+model path; added a language field validated and stored by the Academy API.
 """
 
 import json

@@ -5,10 +5,10 @@
 #### Description
 
 Ringo AI Academy is an independent, bilingual educational edition derived from
-the Ringo AI ecosystem. It turns selected owner-authored foundations—provider
-contracts, conversational history, voice preferences, response-style checks,
-and safe full-text search—into a focused learning platform for programming and
-artificial intelligence. It is not affiliated with or endorsed by Harvard
+the Ringo AI ecosystem. Its tutor uses an adapted owner-authored conversation
+model. The API uses the adapted voice-preference model for its settings
+endpoint. Three other owner-authored components are retained and tested as
+standalone code. It is not affiliated with or endorsed by Harvard
 University. The project is designed as a CS50x 2026 final project, a public
 educational tool, and an open-source portfolio project, but it remains local and
 private until the owner completes academic and publication approvals.
@@ -23,12 +23,19 @@ right side contains Ringo AI Tutor and a compact study plan. The interface can
 switch between English and Spanish and between light and dark themes without
 losing the current activity.
 
+The web client lets learners mark an activity complete. The backend can score
+quiz answers through its API, while the web client displays checkpoints as
+prompts with manual completion. The study plan shows locally saved tasks.
+
 The tutor works without a commercial API. Its built-in guided mode recognizes
 common learning topics and responds with a mental model and a next step instead
 of pretending to be a remote model. Messages are saved in the Academy's own
-SQLite database through an adapted owner-authored conversation model. Browser
+SQLite database through an adapted owner-authored conversation model and
+reappear when the workspace reloads. Browser
 speech recognition and synthesis are offered only when the browser exposes
-those capabilities; text always remains available. Version 1.0.0 deliberately
+those capabilities. Text always remains available. Browser voice uses the
+interface language. The separate preference API does not control browser
+speech in this version. Version 1.0.0 deliberately
 does not execute learner code. Adding a runner without a resource-isolated
 sandbox would create unacceptable host risk.
 
@@ -68,11 +75,12 @@ security review; CORS alone is not authentication.
 
 ## Run locally
 
-Requirements: Python 3.11 or newer and Node.js 20 or newer.
+The release was tested with Python 3.12 and Node.js 24. For this package's
+frontend test toolchain, use Node.js 22.12+ within the 22.x line, or Node.js 24.x.
 
 ```bash
 python3 -m venv .venv
-./.venv/bin/python -m pip install -e './backend[dev]'
+./.venv/bin/python -m pip install -c backend/requirements.lock -e './backend[dev]'
 cd frontend && npm ci && cd ..
 RINGO_ACADEMY_DATABASE_PATH="$PWD/data/academy.db" \
   ./.venv/bin/python -m academy_api
@@ -97,9 +105,9 @@ cd ../frontend && npm run lint && npm test && npm run build && npm audit
 cd ../backend && ../.venv/bin/python -m pip_audit
 ```
 
-At the current checkpoint, 14 backend tests and 4 frontend tests pass; the
+At the current checkpoint, 14 backend tests and 5 frontend tests pass. The
 production build succeeds; real browser flows for progress, tutoring, tasks,
-language, and theme pass; and both dependency audits report zero known
+language, and theme pass. Both dependency audits report zero known
 vulnerabilities. See `TEST_RESULTS.md` and `docs/SECURITY_REPORT.md` for exact
 scope and limitations.
 

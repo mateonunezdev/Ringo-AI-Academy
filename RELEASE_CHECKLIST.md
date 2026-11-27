@@ -14,7 +14,8 @@
 - [x] Ringo runtime and repository independence verified
 - [ ] Academic README reviewed by owner
 - [ ] Owner-recorded video URL added
-- [ ] Dedicated tablet/mobile capture produced
+- [x] Dedicated tablet/mobile captures produced in Codex
+- [ ] Audible playback and microphone transcription confirmed on a supported device
 - [ ] Final publication approval received
 - [ ] CS50 identity declarations confirmed by owner
 - [ ] Public-deployment controls and deployment-specific security review (only if approved)

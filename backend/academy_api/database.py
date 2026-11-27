@@ -1,3 +1,4 @@
+# Codex drafted the Academy SQLite schema, persistence, and parameterized queries.
 import json
 import sqlite3
 from collections.abc import Iterator

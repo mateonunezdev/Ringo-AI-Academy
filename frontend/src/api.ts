@@ -1,4 +1,10 @@
+// Codex drafted the Academy HTTP client and connected the existing tutor history endpoint.
 export type Language = 'en' | 'es'
+
+export interface TutorTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
 
 export type LocalizedText = Record<Language, string>
 
@@ -44,6 +50,7 @@ export interface AcademyApi {
   getCurriculum(): Promise<Curriculum>
   getDashboard(): Promise<Dashboard>
   getTasks(): Promise<StudyTask[]>
+  getTutorHistory(): Promise<TutorTurn[]>
   createTask(title: string, dueDate: string | null): Promise<StudyTask>
   completeActivity(activityId: number): Promise<{ completed: boolean }>
   sendTutorMessage(
@@ -69,6 +76,7 @@ export const academyApi: AcademyApi = {
   getCurriculum: () => request<Curriculum>('/api/curriculum'),
   getDashboard: () => request<Dashboard>('/api/dashboard'),
   getTasks: () => request<StudyTask[]>('/api/tasks'),
+  getTutorHistory: () => request<TutorTurn[]>('/api/tutor/history'),
   createTask: (title, dueDate) =>
     request<StudyTask>('/api/tasks', {
       method: 'POST',

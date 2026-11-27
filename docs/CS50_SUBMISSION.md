@@ -11,16 +11,15 @@ Official instructions verified: <https://cs50.harvard.edu/x/project/>.
 - Independent repository and clean ignore rules.
 - Reproducible clean-bundle script at `scripts/prepare_submission.sh`.
 
-## Owner confirmations required
+## Remaining steps
 
-- Real name, edX username, city/country, and recording date.
-- Personal authorship/contribution statement.
-- Final video recording and non-private YouTube URL.
-- Approval of the exact files and declarations submitted.
-- Confirmation that publication timing does not conflict with academic rules.
-
-The script may generate a local `project/` staging bundle from the committed
-revision for review. Generation is not submission approval. Only after the
-confirmations above should the placeholder video URL be replaced and
-`submit50 cs50/problems/2026/x/project` be run. The Gradebook and certificate
-must be checked directly; no result may be inferred.
+1. Confirm the owner's contributions, code-level AI disclosures, academic
+   declarations, and approval of the exact submission files.
+2. Record a demo of up to three minutes. Open with project title, name, GitHub
+   and edX usernames, city and country, and recording date. Provide the public
+   or unlisted video URL and approve submission of the official CS50 form.
+3. Add the verified video URL to the root README, regenerate the clean
+   `project/` package, and with explicit approval run
+   `submit50 cs50/problems/2026/x/project` from that directory.
+4. Open the official Gradebook a few minutes later and verify the recorded
+   result. If eligible, claim the certificate there before the deadline.

@@ -332,3 +332,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .route-node.active .route-dot { animation: settle .32s ease-out; }
   @keyframes settle { from { transform: scale(.82); } to { transform: scale(1); } }
 }
+/* Codex drafted the Academy visual system and responsive styles. */
