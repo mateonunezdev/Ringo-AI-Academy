@@ -8,13 +8,16 @@ Official instructions verified: <https://cs50.harvard.edu/x/project/>.
 - AI assistance and reuse disclosures.
 - Test and security evidence.
 - Video script under three minutes.
+- [Official submission form](https://forms.cs50.io/65ba090e-aba1-41de-a8f3-13f7701f399b)
+  linked for owner review. The form requires edX sign-in and the real video URL.
 - Independent repository and clean ignore rules.
 - Reproducible clean-bundle script at `scripts/prepare_submission.sh`.
 
 ## Remaining steps
 
-1. Confirm the owner's contributions, code-level AI disclosures, academic
-   declarations, and approval of the exact submission files.
+1. Confirm which work you personally produced, whether the essence of the
+   submission is your own, whether the code comments accurately cite AI use,
+   and whether you approve the academic declarations and exact files.
 2. Record a demo of up to three minutes. Open with project title, name, GitHub
    and edX usernames, city and country, and recording date. Provide the public
    or unlisted video URL and approve submission of the official CS50 form.

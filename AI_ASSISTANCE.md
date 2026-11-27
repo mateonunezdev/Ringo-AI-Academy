@@ -1,7 +1,7 @@
 # AI assistance disclosure
 
-Mateo Daniel Núñez authored the pre-existing Ringo code listed in
-`ATTRIBUTIONS.md`. Codex drafted the new Academy frontend, FastAPI routes,
+The pre-existing Ringo code is listed in `ATTRIBUTIONS.md` for the owner's
+personal authorship review. Codex drafted the new Academy frontend, FastAPI routes,
 SQLite integration, deterministic tutor, bilingual seed, tests, and local
 packaging. Codex also adapted the five retained components, verified the
 application, and drafted the documentation. The original logic and the

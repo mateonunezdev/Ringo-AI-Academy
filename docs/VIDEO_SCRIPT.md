@@ -27,10 +27,10 @@ is not executed and that commercial APIs are optional, not required.
 
 ## 2:05–2:35 — Personal contribution and reuse
 
-Explain which Ringo foundations were originally authored by the owner, how Git
-provenance was checked, what was adapted, and which private/commercial modules
-were excluded. State honestly that Codex assisted with integration, tests,
-security, accessibility, and documentation.
+Explain your personally verified contributions, which Ringo components are
+in use, and what changed in Academy. Disclose that Codex drafted the Academy
+interface, API, SQLite integration, guided tutor, seed content, tests, and
+documentation, and adapted the retained Ringo components.
 
 ## 2:35–2:50 — Close
 

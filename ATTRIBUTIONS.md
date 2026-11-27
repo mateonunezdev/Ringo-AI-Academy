@@ -1,11 +1,13 @@
 # Attributions
 
-## Owner-authored Ringo components
+## Pre-existing Ringo components
 
 The owner explicitly authorized selective reuse of code authored by Mateo
-Daniel Núñez. Git history at source snapshot
-`76090800dd74a3f131f079374305b3141a2234b1` showed the selected files were
-authored only by Mateo Daniel Núñez. Adapted copies retain file-level notices.
+Daniel Núñez. At source snapshot
+`76090800dd74a3f131f079374305b3141a2234b1`, Git records the relevant commits
+under Mateo Daniel Núñez's identity. Those records document provenance.
+Confirm personal authorship and the extent of each contribution before
+submission. Adapted copies retain file-level notices.
 
 | Academy file | Ringo source | Use in v1.0.0 |
 | --- | --- | --- |

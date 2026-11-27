@@ -5,9 +5,9 @@
 #### Description
 
 Ringo AI Academy is an independent, bilingual educational edition derived from
-the Ringo AI ecosystem. Its tutor uses an adapted owner-authored conversation
+the Ringo AI ecosystem. Its tutor uses an adapted Ringo conversation
 model. The API uses the adapted voice-preference model for its settings
-endpoint. Three other owner-authored components are retained and tested as
+endpoint. Three other Ringo components are retained and tested as
 standalone code. It is not affiliated with or endorsed by Harvard
 University. The project is designed as a CS50x 2026 final project, a public
 educational tool, and an open-source portfolio project, but it remains local and
@@ -30,7 +30,7 @@ prompts with manual completion. The study plan shows locally saved tasks.
 The tutor works without a commercial API. Its built-in guided mode recognizes
 common learning topics and responds with a mental model and a next step instead
 of pretending to be a remote model. Messages are saved in the Academy's own
-SQLite database through an adapted owner-authored conversation model and
+SQLite database through the adapted Ringo conversation model and
 reappear when the workspace reloads. Browser
 speech recognition and synthesis are offered only when the browser exposes
 those capabilities. Text always remains available. Browser voice uses the
@@ -116,7 +116,7 @@ scope and limitations.
 
 CS50x permits external AI assistance for the final project only when the
 essence remains the student's own and the assistance is cited in code comments.
-This repository records reused owner-authored work and Codex contributions
+This repository records reused Ringo components and Codex contributions
 explicitly. The owner must review, understand, and be able to explain every
 submitted component, record the final video personally, provide the real video
 URL, confirm identity declarations, and approve submission. No CS50 exercise
