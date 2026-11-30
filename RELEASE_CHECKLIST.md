@@ -13,11 +13,11 @@
 - [x] License and selected-component attribution review complete
 - [x] Ringo runtime and repository independence verified
 - [ ] Academic README reviewed by owner
-- [ ] Owner-recorded video URL added
+- [x] Narrated demo approved by owner, uploaded unlisted, URL added
 - [x] Dedicated tablet/mobile captures produced in Codex
 - [x] Local reader signal measured on the PipeWire output monitor in English and Spanish
 - [x] Known synthetic Spanish and English phrases transcribed through Brave and Vosk
-- [ ] Owner listens to the new Piper output and assesses fluency
+- [x] Owner listens to the new Piper output and confirms improved fluency (2026-11-27)
 - [ ] Final publication approval received
 - [ ] CS50 identity declarations confirmed by owner
 - [ ] Public-deployment controls and deployment-specific security review (only if approved)

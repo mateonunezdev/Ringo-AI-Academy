@@ -1,7 +1,7 @@
 {
   "name": "ringo-ai-academy-web",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4175",

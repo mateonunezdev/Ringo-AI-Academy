@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ringo-ai-academy-api"
-version = "1.0.0"
+version = "2.0.0"
 description = "Independent educational API for Ringo AI Academy"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -39,3 +39,8 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "SIM", "RUF"]
 ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+# The curriculum is long-form bilingual prose; wrapping every line would make
+# the lesson data harder to review and edit.
+"academy_api/curriculum/*.py" = ["E501"]

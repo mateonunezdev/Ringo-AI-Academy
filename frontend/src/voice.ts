@@ -2,15 +2,26 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { AcademyApi, Language } from './api'
+import type { Copy } from './copy'
 
 const captureSeconds = 15
 const pcmRate = 16_000
 
-type VoiceCopy = Record<
-  'voiceUnavailable' | 'voiceChecking' | 'voiceActive' | 'voiceNoResult' | 'voiceReady'
-  | 'voiceError' | 'voiceDenied' | 'voiceCanceled' | 'voiceDecoding' | 'reading' | 'readEnded'
-  | 'readError' | 'readBusy',
-  string
+type VoiceCopy = Pick<
+  Copy,
+  | 'voiceUnavailable'
+  | 'voiceChecking'
+  | 'voiceActive'
+  | 'voiceNoResult'
+  | 'voiceReady'
+  | 'voiceError'
+  | 'voiceDenied'
+  | 'voiceCanceled'
+  | 'voiceDecoding'
+  | 'reading'
+  | 'readEnded'
+  | 'readError'
+  | 'readBusy'
 >
 
 async function pcm16(chunks: Float32Array[], frames: number, rate: number) {
@@ -167,64 +178,84 @@ export function useVoice(api: AcademyApi, language: Language, copy: VoiceCopy,
     }
   }
 
-  async function read(reply: string) {
-    if (playback.current || capture.current) return
+  function playAudio(
+    load: (signal: AbortSignal) => Promise<Blob | null>,
+    startStatus: string,
+  ): Promise<boolean> {
+    if (playback.current || capture.current) return Promise.resolve(false)
     const controller = new AbortController()
     let player: HTMLAudioElement | undefined
     let url: string | undefined
-    let release: (() => void) | undefined
-    let timer = window.setTimeout(() => end(copy.readError), 45_000)
-    function end(status: string) {
-      if (playback.current !== cancel) return
-      playback.current = null
-      controller.abort()
-      window.clearTimeout(timer)
-      if (player) {
-        player.onended = null
-        player.onerror = null
-        player.pause()
+    let timer: number | undefined
+    return new Promise<boolean>((resolve) => {
+      let settled = false
+      function finish(status: string, completed: boolean) {
+        if (settled) return
+        settled = true
+        playback.current = null
+        controller.abort()
+        window.clearTimeout(timer)
+        if (player) {
+          player.onended = null
+          player.onerror = null
+          player.pause()
+        }
+        if (url) URL.revokeObjectURL(url)
+        setReading(false)
+        setStatus(status)
+        resolve(completed)
       }
-      if (url) URL.revokeObjectURL(url)
-      release?.()
-      setReading(false)
-      setStatus(status)
-    }
-    const cancel = () => end('')
-    playback.current = cancel
-    setReading(true)
-    setStatus(copy.reading)
-    async function play() {
-      const wav = await api.readTutorReplyLocally(reply, controller.signal)
-      if (controller.signal.aborted) return
-      if (!wav) {
-        end(copy.readEnded)
-        return
+      const cancel = () => finish('', false)
+      playback.current = cancel
+      setReading(true)
+      setStatus(startStatus)
+      async function play() {
+        try {
+          const wav = await load(controller.signal)
+          if (controller.signal.aborted) return
+          if (!wav) {
+            finish(copy.readEnded, true)
+            return
+          }
+          url = URL.createObjectURL(wav)
+          player = new Audio(url)
+          player.onended = () => finish(copy.readEnded, true)
+          player.onerror = () => finish(copy.readError, false)
+          await player.play()
+          if (controller.signal.aborted) return
+          window.clearTimeout(timer)
+          timer = window.setTimeout(() => finish(copy.readError, false), 45_000)
+        } catch {
+          if (!controller.signal.aborted) finish(copy.readError, false)
+        }
       }
-      url = URL.createObjectURL(wav)
-      player = new Audio(url)
-      const completed = new Promise<void>((resolve) => { release = resolve })
-      player.onended = () => end(copy.readEnded)
-      player.onerror = () => end(copy.readError)
-      await player.play()
-      if (controller.signal.aborted) return
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => end(copy.readError), (player.duration + 5) * 1000)
-      await completed
-    }
-    try {
       if (navigator.locks) {
-        await navigator.locks.request('academy-tutor-audio', { ifAvailable: true }, async (lock) => {
+        void navigator.locks.request('academy-tutor-audio', { ifAvailable: true }, async (lock) => {
           if (lock) await play()
-          else end(copy.readBusy)
+          else finish(copy.readBusy, false)
         })
-      } else await play()
-    } catch {
-      end(copy.readError)
-    }
+      } else {
+        void play()
+      }
+    })
+  }
+
+  function read(reply: string) {
+    return playAudio(
+      (signal) => api.readTutorReplyLocally(reply, signal),
+      copy.reading,
+    )
+  }
+
+  function readText(text: string, textLanguage: Language = language) {
+    return playAudio(
+      (signal) => api.readText(text, textLanguage, signal),
+      copy.reading,
+    )
   }
 
   return {
-    status, dictating, capturing, reading, start, read,
+    status, dictating, capturing, reading, start, read, readText,
     finish: () => capture.current?.finish(),
     cancel: () => capture.current?.cancel(),
     stopReading: () => playback.current?.(),

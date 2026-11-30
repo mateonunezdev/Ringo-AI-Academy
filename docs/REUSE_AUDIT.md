@@ -44,3 +44,15 @@ bulk repository copy.
 Each adapted Academy module identifies its source path, immutable commit,
 author, and AI-assisted changes in its module docstring. The Academy does not
 import from, write to, or require the private Ringo checkout at runtime.
+
+## Design provenance clarification
+
+The owner states that the Academy interface is his own design based on Ringo.
+The original committed Ringo snapshot includes FRONTEND_REDESIGN_PLAN.md
+(history: 540a075, 2026-11-10, Mateo Daniel Núñez). It documents a pre-existing
+visual and interaction design direction. This supports the existence of earlier
+Ringo design work, but does not by itself prove the Academy-specific design
+or React implementation was copied or personally authored. The earlier audit's
+desktop UI classification concerns source-code reuse, not ownership of the
+product concept or design direction. See AI_ASSISTANCE.md for the owner's
+clarification and the separately recorded implementation assistance.

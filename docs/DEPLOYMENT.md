@@ -1,6 +1,6 @@
 # Deployment guide
 
-Version 1.0.0 is approved only for local demonstration. Do not change the API
+Version 2.0.0 is approved only for local demonstration. Do not change the API
 host to `0.0.0.0` or publish the service as-is.
 
 Before internet deployment:

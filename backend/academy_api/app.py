@@ -43,10 +43,42 @@ class ReadReplyRequest(BaseModel):
     reply: str = Field(min_length=1, max_length=1600)
 
 
+class ReadTextRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: Literal["en", "es"] = "en"
+
+    @field_validator("text")
+    @classmethod
+    def _text_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("text must not be blank")
+        return value.strip()
+
+
+class ReviewRequest(BaseModel):
+    remembered: bool
+
+
+class DrillSubmitRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=500)
+    elapsed_seconds: int = Field(ge=0, le=3600)
+
+
+class ExamAnswer(BaseModel):
+    drill_id: str = Field(min_length=1, max_length=80)
+    answer: str = Field(default="", max_length=500)
+
+
+class ExamSubmitRequest(BaseModel):
+    answers: list[ExamAnswer] = Field(default_factory=list, max_length=100)
+
+
 class TutorRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     language: Literal["en", "es"] = "es"
     level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    activity_id: int | None = Field(default=None, ge=1)
+    mode: Literal["auto", "explain", "example", "hint", "quiz"] = "auto"
 
     @field_validator("message")
     @classmethod
@@ -66,7 +98,7 @@ def create_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         database.initialize()
         app.state.database = database
-        app.state.tutor = TutorService(database)
+        app.state.tutor = TutorService(database, settings)
         yield
 
     app = FastAPI(
@@ -121,6 +153,75 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Activity not found")
         return result
 
+    @app.get("/api/review")
+    def review(request: Request) -> dict:
+        return request.app.state.database.review_queue()
+
+    @app.post("/api/review/{activity_id}")
+    def review_activity(activity_id: int, payload: ReviewRequest, request: Request) -> dict:
+        result = request.app.state.database.review_activity(activity_id, payload.remembered)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Activity not found")
+        return result
+
+    @app.get("/api/drills")
+    def drills(
+        request: Request,
+        topic: Literal["logic", "algorithm", "sql"] | None = None,
+        limit: int = 8,
+    ) -> dict:
+        return request.app.state.database.list_drills(topic, limit)
+
+    @app.post("/api/drills/{drill_id}/submit")
+    def submit_drill(
+        drill_id: str, payload: DrillSubmitRequest, request: Request
+    ) -> dict:
+        result = request.app.state.database.submit_drill(
+            drill_id, payload.answer, payload.elapsed_seconds
+        )
+        if result is None:
+            raise HTTPException(status_code=404, detail="Drill not found")
+        return result
+
+    @app.get("/api/drills/summary")
+    def drill_summary(request: Request) -> dict:
+        return request.app.state.database.drill_summary()
+
+    @app.get("/api/exams")
+    def exams(request: Request) -> dict:
+        return request.app.state.database.list_exams()
+
+    @app.post("/api/exams/{exam_id}/start", status_code=status.HTTP_201_CREATED)
+    def start_exam(exam_id: str, request: Request) -> dict:
+        result = request.app.state.database.start_exam(exam_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Exam not found")
+        return result
+
+    @app.get("/api/exams/attempts")
+    def exam_attempts(request: Request) -> dict:
+        return request.app.state.database.exam_attempts()
+
+    @app.get("/api/exams/attempts/{attempt_id}")
+    def exam_attempt(attempt_id: int, request: Request) -> dict:
+        result = request.app.state.database.exam_attempt(attempt_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Exam attempt not found")
+        return result
+
+    @app.post("/api/exams/attempts/{attempt_id}/submit")
+    def submit_exam(attempt_id: int, payload: ExamSubmitRequest, request: Request) -> dict:
+        existing = request.app.state.database.exam_attempt(attempt_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Exam attempt not found")
+        if existing["submitted_at"] is not None:
+            raise HTTPException(status_code=409, detail="Exam already submitted")
+        answers = {answer.drill_id: answer.answer for answer in payload.answers}
+        result = request.app.state.database.submit_exam(attempt_id, answers)
+        if result is None:
+            raise HTTPException(status_code=409, detail="Exam cannot be submitted")
+        return result
+
     @app.get("/api/tasks")
     def tasks(request: Request) -> list[dict]:
         return request.app.state.database.list_tasks()
@@ -137,7 +238,13 @@ def create_app() -> FastAPI:
 
     @app.post("/api/tutor/messages", status_code=status.HTTP_201_CREATED)
     def tutor_message(payload: TutorRequest, request: Request) -> dict[str, str]:
-        return request.app.state.tutor.reply(payload.message, payload.language, payload.level)
+        return request.app.state.tutor.reply(
+            payload.message,
+            payload.language,
+            payload.level,
+            payload.activity_id,
+            payload.mode,
+        )
 
     def require_voice_origin(request: Request) -> None:
         if request.headers.get("origin") not in settings.origin_list:
@@ -162,6 +269,21 @@ def create_app() -> FastAPI:
             wav = await run_in_threadpool(synthesize_reply, payload.reply, language)
             if output == "host" and await play_host(wav, request.is_disconnected):
                 return Response(status_code=204, headers={"Cache-Control": "no-store"})
+        except VoiceUnavailable as error:
+            raise HTTPException(503, "Local reader unavailable") from error
+        finally:
+            local_reader.release()
+        return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/voice/read")
+    async def read_text(payload: ReadTextRequest, request: Request) -> Response:
+        require_voice_origin(request)
+        if not local_reader.acquire(blocking=False):
+            raise HTTPException(409, "Local reader busy")
+        try:
+            wav = await run_in_threadpool(
+                synthesize_reply, payload.text, payload.language
+            )
         except VoiceUnavailable as error:
             raise HTTPException(503, "Local reader unavailable") from error
         finally:

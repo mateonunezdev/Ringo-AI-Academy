@@ -1,126 +1,51 @@
-// Codex drafted the Academy workspace and wired saved tutor turns into initial loading.
+// Codex drafted the Academy workspace and connected lessons, review, and voice.
 import { FormEvent, useEffect, useState } from 'react'
-import {
-  ArrowUp,
-  BookOpen,
-  Check,
-  Circle,
-  Languages,
-  Mic,
-  Moon,
-  Plus,
-  Sparkles,
-  Sun,
-  Volume2,
-} from 'lucide-react'
+import { Languages, Moon, Plus, Sun } from 'lucide-react'
 
-import { AcademyApi, academyApi, Language, StudyTask } from './api'
-import type { Activity, Curriculum, Dashboard, TutorTurn } from './api'
+import { AcademyApi, academyApi, Language, QuizResult, StudyTask, TutorMode } from './api'
+import type { Activity, Curriculum, Dashboard, ReviewQueue, Track, TutorTurn } from './api'
+import DrillPanel from './components/DrillPanel'
+import ExamPanel from './components/ExamPanel'
+import LessonView from './components/LessonView'
+import ReviewPanel from './components/ReviewPanel'
+import RoutePanel from './components/RoutePanel'
+import TutorPanel from './components/TutorPanel'
+import { copy } from './copy'
 import { useVoice } from './voice'
 import './styles.css'
-
-const copy = {
-  en: {
-    route: 'Your learning route',
-    routeHint: 'Choose a language, then move one concept at a time.',
-    dashboard: 'Learning pulse',
-    progress: 'Course progress',
-    complete: 'Mark complete',
-    completed: 'Completed',
-    tutorHint: 'Ask for a hint, an analogy, or a smaller example.',
-    tutorPlaceholder: 'What would you like to understand?',
-    send: 'Send',
-    provider: 'Local guided mode',
-    listen: 'Listen to reply',
-    voice: 'Use voice input',
-    stopVoice: 'Finish and transcribe',
-    cancelVoice: 'Cancel voice input',
-    stopReading: 'Stop reading',
-    voiceConsent: 'Start on-device microphone capture for up to 15 seconds',
-    voiceUnavailable: 'On-device dictation is unavailable. You can type your question.',
-    voiceChecking: 'Checking on-device dictation…',
-    voiceActive: 'Listening on this device…',
-    voiceNoResult: 'Dictation ended without a transcript. You can type your question.',
-    voiceReady: 'Transcript added to your draft.',
-    voiceError: 'Dictation failed. You can type your question.',
-    voiceDenied: 'Microphone permission was denied. You can type your question.',
-    voiceCanceled: 'Dictation canceled.',
-    voiceDecoding: 'Transcribing on this computer…',
-    reading: 'Reading the tutor reply…',
-    readEnded: 'Playback finished.',
-    readBusy: 'The tutor is already playing in another tab.',
-    readError: 'Audio reading unavailable. The reply is available as text.',
-    tasks: 'Study plan',
-    newTask: 'New study task',
-    taskPlaceholder: 'e.g. Review Python loops',
-    addTask: 'Add task',
-    noTasks: 'No tasks yet. Add one small next step.',
-    loadError: 'The Academy API is unavailable. Start the backend and try again.',
-    tryAgain: 'Try again',
-    loading: 'Building your learning map…',
-    theme: 'Toggle color theme',
-    language: 'Español',
-    activity: 'Current activity',
-    total: 'activities complete',
-  },
-  es: {
-    route: 'Tu ruta de aprendizaje',
-    routeHint: 'Elige un lenguaje y avanza un concepto a la vez.',
-    dashboard: 'Pulso de aprendizaje',
-    progress: 'Progreso del curso',
-    complete: 'Marcar como completa',
-    completed: 'Completada',
-    tutorHint: 'Pide una pista, una analogía o un ejemplo más pequeño.',
-    tutorPlaceholder: '¿Qué quieres comprender?',
-    send: 'Enviar',
-    provider: 'Modo guiado local',
-    listen: 'Escuchar respuesta',
-    voice: 'Usar entrada de voz',
-    stopVoice: 'Terminar y transcribir',
-    cancelVoice: 'Cancelar entrada de voz',
-    stopReading: 'Detener lectura',
-    voiceConsent: 'Iniciar captura local del micrófono durante un máximo de 15 segundos',
-    voiceUnavailable: 'El dictado en el dispositivo no está disponible. Puedes escribir tu pregunta.',
-    voiceChecking: 'Comprobando el dictado en el dispositivo…',
-    voiceActive: 'Escuchando en este dispositivo…',
-    voiceNoResult: 'El dictado terminó sin transcripción. Puedes escribir tu pregunta.',
-    voiceReady: 'Transcripción añadida al borrador.',
-    voiceError: 'El dictado falló. Puedes escribir tu pregunta.',
-    voiceDenied: 'Se denegó el permiso del micrófono. Puedes escribir tu pregunta.',
-    voiceCanceled: 'Dictado cancelado.',
-    voiceDecoding: 'Transcribiendo en este equipo…',
-    reading: 'Leyendo la respuesta del tutor…',
-    readEnded: 'Reproducción terminada.',
-    readBusy: 'El tutor ya se está reproduciendo en otra pestaña.',
-    readError: 'Lectura de audio no disponible. Puedes leer la respuesta en pantalla.',
-    tasks: 'Plan de estudio',
-    newTask: 'Nueva tarea de estudio',
-    taskPlaceholder: 'Ej. Repasar bucles de Python',
-    addTask: 'Añadir tarea',
-    noTasks: 'Aún no hay tareas. Añade un siguiente paso pequeño.',
-    loadError: 'La API de Academy no está disponible. Inicia el backend e inténtalo otra vez.',
-    tryAgain: 'Reintentar',
-    loading: 'Construyendo tu mapa de aprendizaje…',
-    theme: 'Cambiar tema de color',
-    language: 'English',
-    activity: 'Actividad actual',
-    total: 'actividades completadas',
-  },
-} as const
 
 interface AppProps {
   api?: AcademyApi
 }
 
+function stored(key: string, fallback: string) {
+  try {
+    return window.localStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+function save(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Private browsing or a test environment may disable storage.
+  }
+}
 
 export default function App({ api = academyApi }: AppProps) {
-  const [language, setLanguage] = useState<Language>('en')
-  const [dark, setDark] = useState(false)
+  const [language, setLanguage] = useState<Language>(() => stored('academy.language', 'en') as Language)
+  const [dark, setDark] = useState(() => stored('academy.theme', 'light') === 'dark')
   const [curriculum, setCurriculum] = useState<Curriculum | null>(null)
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
   const [tasks, setTasks] = useState<StudyTask[]>([])
-  const [selectedTrack, setSelectedTrack] = useState(0)
-  const [selectedActivity, setSelectedActivity] = useState(0)
+  const [review, setReview] = useState<ReviewQueue>({ due: [], upcoming: [], total_due: 0 })
+  const [selectedTrackSlug, setSelectedTrackSlug] = useState(() => stored('academy.track', 'bootcamp-day-1'))
+  const [selectedActivityId, setSelectedActivityId] = useState<number | null>(() => {
+    const saved = Number(stored('academy.activity', ''))
+    return Number.isInteger(saved) && saved > 0 ? saved : null
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tutorInput, setTutorInput] = useState('')
@@ -130,20 +55,49 @@ export default function App({ api = academyApi }: AppProps) {
   const t = copy[language]
   const voice = useVoice(api, language, t, setTutorInput)
 
+  const track = curriculum?.tracks.find((item) => item.slug === selectedTrackSlug)
+    ?? curriculum?.tracks[0]
+  const activity = track?.activities.find((item) => item.id === selectedActivityId)
+    ?? track?.activities[0]
+
+  async function refresh() {
+    const [nextCurriculum, nextDashboard, nextReview] = await Promise.all([
+      api.getCurriculum(),
+      api.getDashboard(),
+      api.getReview(),
+    ])
+    setCurriculum(nextCurriculum)
+    setDashboard(nextDashboard)
+    setReview(nextReview)
+    return nextCurriculum
+  }
+
   async function load() {
     setLoading(true)
     setError('')
     try {
-      const [nextCurriculum, nextDashboard, nextTasks, savedTurns] = await Promise.all([
+      const [nextCurriculum, nextDashboard, nextTasks, savedTurns, nextReview] = await Promise.all([
         api.getCurriculum(),
         api.getDashboard(),
         api.getTasks(),
         api.getTutorHistory(),
+        api.getReview(),
       ])
       setCurriculum(nextCurriculum)
       setDashboard(nextDashboard)
       setTasks(nextTasks)
       setTutorTurns(savedTurns)
+      setReview(nextReview)
+      const existing = nextCurriculum.tracks.find((item) => item.slug === selectedTrackSlug)
+        ?? nextCurriculum.tracks[0]
+      if (existing) {
+        setSelectedTrackSlug(existing.slug)
+        const preferred = selectedActivityId !== null
+          && existing.activities.some((item) => item.id === selectedActivityId)
+          ? selectedActivityId
+          : (existing.activities.find((item) => !item.completed) ?? existing.activities[0])?.id ?? null
+        setSelectedActivityId(preferred)
+      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t.loadError)
     } finally {
@@ -160,44 +114,66 @@ export default function App({ api = academyApi }: AppProps) {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     document.documentElement.lang = language
+    save('academy.language', language)
+    save('academy.theme', dark ? 'dark' : 'light')
   }, [dark, language])
 
+  useEffect(() => {
+    save('academy.track', selectedTrackSlug)
+    if (selectedActivityId !== null) save('academy.activity', String(selectedActivityId))
+  }, [selectedTrackSlug, selectedActivityId])
 
-  const track = curriculum?.tracks[selectedTrack]
-  const activity = track?.activities[selectedActivity]
-  const replyIndex = tutorTurns.reduce((latest, turn, index) =>
-    turn.role === 'assistant' ? index : latest, -1)
-  const lastReply = tutorTurns[replyIndex]?.content
+  function selectTrack(next: Track) {
+    setSelectedTrackSlug(next.slug)
+    setSelectedActivityId(
+      (next.activities.find((item) => !item.completed) ?? next.activities[0])?.id ?? null,
+    )
+  }
+
+  function selectActivity(next: Activity) {
+    setSelectedTrackSlug(track?.slug ?? selectedTrackSlug)
+    setSelectedActivityId(next.id)
+  }
 
   async function completeActivity(current: Activity) {
     await api.completeActivity(current.id)
-    const [nextCurriculum, nextDashboard] = await Promise.all([
-      api.getCurriculum(),
-      api.getDashboard(),
-    ])
-    setCurriculum(nextCurriculum)
-    setDashboard(nextDashboard)
+    await refresh()
   }
 
-  async function sendTutorMessage(event: FormEvent) {
-    event.preventDefault()
-    const message = tutorInput.trim()
-    if (!message || tutorBusy) return
-    setTutorTurns((turns) => [...turns, { role: 'user', content: message, metadata: { language } }])
-    setTutorInput('')
+  async function submitAnswer(activityId: number, answer: string): Promise<QuizResult> {
+    return api.submitAnswer(activityId, answer)
+  }
+
+  async function askTutor(message: string, mode: TutorMode) {
+    if (!message.trim() || tutorBusy) return
+    setTutorTurns((turns) => [
+      ...turns,
+      { role: 'user', content: message, metadata: { language, mode } },
+    ])
     setTutorBusy(true)
     try {
-      const response = await api.sendTutorMessage(message, language)
-      setTutorTurns((turns) => [...turns, { role: 'assistant', content: response.reply }])
+      const response = await api.sendTutorMessage(
+        message,
+        language,
+        'beginner',
+        activity?.id ?? null,
+        mode,
+      )
+      setTutorTurns((turns) => [
+        ...turns,
+        {
+          role: 'assistant',
+          content: response.reply,
+          metadata: { provider: response.provider, language, mode },
+        },
+      ])
     } catch {
       setTutorTurns((turns) => [
         ...turns,
         {
           role: 'assistant',
-          content:
-            language === 'es'
-              ? 'No pude responder. Comprueba que la API esté activa.'
-              : 'I could not answer. Check that the API is running.',
+          content: t.backendError,
+          metadata: { provider: 'local-guided', language, mode },
         },
       ])
     } finally {
@@ -205,6 +181,49 @@ export default function App({ api = academyApi }: AppProps) {
     }
   }
 
+  async function sendTutorMessage(event: FormEvent) {
+    event.preventDefault()
+    const message = tutorInput.trim()
+    if (!message) return
+    setTutorInput('')
+    await askTutor(message, 'auto')
+  }
+
+  function quickAsk(mode: TutorMode) {
+    const prompts: Record<TutorMode, { en: string; es: string }> = {
+      auto: { en: 'Help me with this lesson.', es: 'Ayúdame con esta lección.' },
+      explain: { en: 'Explain this lesson simply.', es: 'Explica esta lección de forma sencilla.' },
+      example: { en: 'Give me a worked example.', es: 'Dame un ejemplo resuelto.' },
+      hint: { en: 'Give me a hint for the exercise.', es: 'Dame una pista para el ejercicio.' },
+      quiz: { en: 'Quiz me on this lesson.', es: 'Hazme preguntas sobre esta lección.' },
+    }
+    void askTutor(prompts[mode][language], mode)
+  }
+
+  async function handleReview(activityId: number, remembered: boolean) {
+    await api.reviewActivity(activityId, remembered)
+    setReview(await api.getReview())
+    setDashboard(await api.getDashboard())
+  }
+
+  function openReview(activityId: number) {
+    const owner = curriculum?.tracks.find((item) =>
+      item.activities.some((candidate) => candidate.id === activityId))
+    if (!owner) return
+    setSelectedTrackSlug(owner.slug)
+    setSelectedActivityId(activityId)
+    document.getElementById('activity-title')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  function openLessonSlug(slug: string) {
+    const owner = curriculum?.tracks.find((item) =>
+      item.activities.some((candidate) => candidate.slug === slug))
+    const target = owner?.activities.find((candidate) => candidate.slug === slug)
+    if (!owner || !target) return
+    setSelectedTrackSlug(owner.slug)
+    setSelectedActivityId(target.id)
+    document.getElementById('activity-title')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   async function addTask(event: FormEvent) {
     event.preventDefault()
@@ -241,14 +260,14 @@ export default function App({ api = academyApi }: AppProps) {
           <span className="brand-mark" aria-hidden="true">R</span>
           <span>
             <strong>Ringo AI</strong>
-            <small>Academy</small>
+            <small>Academy · Education 2.0</small>
           </span>
         </a>
         <div className="topbar-actions">
           <button
             className="quiet-button"
             onClick={() => setLanguage(language === 'en' ? 'es' : 'en')}
-            aria-label={t.language === 'Español' ? 'Español' : 'English'}
+            aria-label={t.language}
           >
             <Languages size={17} aria-hidden="true" /> {t.language}
           </button>
@@ -259,139 +278,62 @@ export default function App({ api = academyApi }: AppProps) {
       </header>
 
       <main id="main-content" className="learning-layout">
-        <nav className="route-panel" aria-labelledby="route-title">
-          <div className="panel-heading">
-            <p className="section-kicker"><BookOpen size={17} /> Ringo Coding Academy</p>
-            <h1 id="route-title">{t.route}</h1>
-            <p>{t.routeHint}</p>
-          </div>
-          <div className="route-list">
-            {curriculum.tracks.map((item, index) => (
-              <button
-                key={item.slug}
-                className={`route-node ${selectedTrack === index ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedTrack(index)
-                  setSelectedActivity(0)
-                }}
-                aria-current={selectedTrack === index ? 'step' : undefined}
-              >
-                <span className="route-dot" aria-hidden="true">
-                  {item.completed_count === item.lesson_count ? <Check size={14} /> : index + 1}
-                </span>
-                <span>
-                  <strong>{item.title[language]}</strong>
-                  <small>{item.description[language]}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-        </nav>
+        <RoutePanel
+          curriculum={curriculum}
+          language={language}
+          copy={t}
+          selectedTrackSlug={track.slug}
+          onSelectTrack={selectTrack}
+        />
 
-        <section className="lesson-column" aria-labelledby="activity-title">
-          <article className="lesson-card">
-            <div className="activity-meta">
-              <span>{t.activity}</span>
-              <span>{selectedActivity + 1} / {track.activities.length}</span>
-            </div>
-            <h2 id="activity-title">{activity.title[language]}</h2>
-            <p className="lesson-summary">{activity.summary[language]}</p>
-            <div className="activity-switcher" aria-label="Track activities">
-              {track.activities.map((item, index) => (
-                <button
-                  key={item.id}
-                  className={index === selectedActivity ? 'selected' : ''}
-                  onClick={() => setSelectedActivity(index)}
-                >
-                  {item.completed ? <Check size={15} /> : <Circle size={15} />}
-                  {item.title[language]}
-                </button>
-              ))}
-            </div>
-            <div className="learning-prompt">
-              <Sparkles size={21} aria-hidden="true" />
-              <p>{activity.prompt?.[language] ?? activity.summary[language]}</p>
-            </div>
-            <button
-              className="primary-button"
-              disabled={activity.completed}
-              onClick={() => void completeActivity(activity)}
-            >
-              {activity.completed ? <Check size={17} /> : <ArrowUp size={17} />}
-              {activity.completed ? t.completed : t.complete}
-            </button>
-          </article>
-
-          <section className="pulse-card" aria-labelledby="pulse-title">
-            <div>
-              <p className="section-kicker">{t.dashboard}</p>
-              <h2 id="pulse-title">{t.progress}</h2>
-              <p>{dashboard.completed_activities} / {dashboard.total_activities} {t.total}</p>
-            </div>
-            <div
-              className="progress-orbit"
-              style={{ '--progress': `${dashboard.progress_percent * 3.6}deg` } as React.CSSProperties}
-              aria-label={`${dashboard.progress_percent}%`}
-            >
-              <strong>{dashboard.progress_percent}%</strong>
-            </div>
-          </section>
-        </section>
+        <LessonView
+          track={track}
+          activity={activity}
+          language={language}
+          copy={t}
+          voice={voice}
+          progressPercent={dashboard.progress_percent}
+          onSelectActivity={selectActivity}
+          onComplete={completeActivity}
+          onSubmitAnswer={submitAnswer}
+          onQuizCompleted={async () => { await refresh() }}
+        />
 
         <aside className="companion-column">
-          <section className="tutor-card" aria-label="Ringo AI Tutor">
-            <div className="tutor-heading">
-              <span className="tutor-orb" aria-hidden="true"><Sparkles size={18} /></span>
-              <div>
-                <h2>Ringo AI Tutor</h2>
-                <p>{t.provider}</p>
-              </div>
-            </div>
-            <p className="tutor-hint">{t.tutorHint}</p>
-            <div className="conversation" aria-live="polite">
-              {tutorTurns.map((turn, index) => (
-                <p key={`${turn.role}-${index}`} className={`message ${turn.role}`}>
-                  {turn.content}
-                </p>
-              ))}
-            </div>
-            <form className="tutor-form" onSubmit={sendTutorMessage}>
-              <label className="sr-only" htmlFor="tutor-input">{t.tutorPlaceholder}</label>
-              <textarea
-                id="tutor-input"
-                value={tutorInput}
-                onChange={(event) => setTutorInput(event.target.value)}
-                placeholder={t.tutorPlaceholder}
-                rows={3}
-                maxLength={4000}
-              />
-              <div className="form-actions">
-                <button type="button" className="icon-button"
-                  disabled={voice.reading || (voice.dictating && !voice.capturing)}
-                  title={t.voiceConsent}
-                  onClick={voice.capturing ? voice.finish : () => void voice.start()}
-                  aria-label={voice.capturing ? t.stopVoice : t.voice}>
-                    <Mic size={18} />
-                </button>
-                {voice.dictating && (
-                  <button type="button" className="quiet-button" onClick={voice.cancel}>
-                    {t.cancelVoice}
-                  </button>
-                )}
-                {lastReply && (
-                  <button type="button" className="icon-button" disabled={voice.dictating}
-                    onClick={voice.reading ? voice.stopReading : () => void voice.read(lastReply)}
-                    aria-label={voice.reading ? t.stopReading : t.listen}>
-                    <Volume2 size={18} />
-                  </button>
-                )}
-                <button className="send-button" disabled={!tutorInput.trim() || tutorBusy}>
-                  {t.send} <ArrowUp size={16} />
-                </button>
-              </div>
-            </form>
-            {voice.status && <p className="tutor-hint" role="status">{voice.status}</p>}
-          </section>
+          <TutorPanel
+            activity={activity}
+            language={language}
+            copy={t}
+            voice={voice}
+            turns={tutorTurns}
+            input={tutorInput}
+            busy={tutorBusy}
+            onInput={setTutorInput}
+            onSend={sendTutorMessage}
+            onQuickAsk={quickAsk}
+          />
+
+          <ReviewPanel
+            review={review}
+            language={language}
+            copy={t}
+            onReview={handleReview}
+            onOpen={openReview}
+          />
+
+          <DrillPanel
+            api={api}
+            language={language}
+            copy={t}
+            onOpenLesson={openLessonSlug}
+          />
+
+          <ExamPanel
+            api={api}
+            language={language}
+            copy={t}
+            onOpenLesson={openLessonSlug}
+          />
 
           <section className="tasks-card" aria-labelledby="tasks-title">
             <div className="tasks-heading">
@@ -414,7 +356,7 @@ export default function App({ api = academyApi }: AppProps) {
               </div>
             </form>
             <ul className="task-list">
-              {tasks.map((task) => <li key={task.id}><Circle size={15} /> {task.title}</li>)}
+              {tasks.map((task) => <li key={task.id}>{task.title}</li>)}
             </ul>
             {tasks.length === 0 && <p className="empty-state">{t.noTasks}</p>}
           </section>

@@ -9,7 +9,7 @@ def test_health_exposes_version_without_environment_details(client: TestClient) 
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "1.0.0"}
+    assert response.json() == {"status": "ok", "version": "2.0.0"}
 
 
 def test_local_reader_uses_saved_reply_and_rejects_foreign_origins(
@@ -83,14 +83,25 @@ def test_reader_keeps_headroom_without_dropping_samples():
                for i in range(0, len(samples), 2)) <= 23000
 
 
-def test_curriculum_contains_eight_supported_tracks_in_both_languages(
+def test_curriculum_contains_bootcamp_long_term_and_language_tracks(
     client: TestClient,
 ) -> None:
     response = client.get("/api/curriculum")
 
     assert response.status_code == 200
     tracks = response.json()["tracks"]
-    assert [track["slug"] for track in tracks] == [
+    slugs = {track["slug"] for track in tracks}
+    assert {
+        "bootcamp-day-1",
+        "bootcamp-day-7",
+        "foundations",
+        "algorithms",
+        "systems",
+        "data",
+        "web",
+        "craft",
+        "ai-cloud",
+        "capstone",
         "c",
         "cpp",
         "python",
@@ -99,7 +110,7 @@ def test_curriculum_contains_eight_supported_tracks_in_both_languages(
         "typescript",
         "sql",
         "html-css",
-    ]
+    } <= slugs
     assert all(track["title"]["en"] and track["title"]["es"] for track in tracks)
     assert all(track["lesson_count"] >= 1 for track in tracks)
 

@@ -1,6 +1,6 @@
 # Ringo AI Academy
 
-#### Video Demo: URL pending owner recording and upload
+#### Video Demo: https://youtu.be/M0TeIDIUARk
 
 #### Description
 
@@ -15,33 +15,56 @@ private until the owner completes academic and publication approvals.
 
 The product solves a practical problem: beginning programmers often move among
 unconnected tutorials, generic chat tools, task managers, and progress sheets.
-Ringo AI Academy combines those activities in one calm learning workspace. The
-left side is a connected route through C, C++, Python, Rust, JavaScript,
-TypeScript, SQL, and HTML/CSS. The center contains the active lesson or
-checkpoint and a progress indicator calculated from persisted completions. The
-right side contains Ringo AI Tutor and a compact study plan. The interface can
-switch between English and Spanish and between light and dark themes without
-losing the current activity.
+Ringo AI Academy combines those activities in one calm learning workspace.
+Education 2.0 adds a complete ten-day bootcamp, long-term thematic paths, and
+language labs. The left side is a connected route through the bootcamp, the
+long-term paths, and C, C++, Python, Rust, JavaScript, TypeScript, SQL, and
+HTML/CSS. The center contains a rich lesson: objectives, bilingual explanation,
+core ideas, worked examples, a notebook with explicit listen/pause/continue,
+exercises with hints and outlines, a scored quiz with feedback, common mistakes,
+tips, and review cards. The right side contains Ringo AI Tutor, adaptive review,
+timed drills, mock exams, and a compact study plan. The interface switches between English and Spanish
+and between light and dark themes without losing the current activity.
 
-The web client lets learners mark an activity complete. The backend can score
-quiz answers through its API, while the web client displays checkpoints as
-prompts with manual completion. The study plan shows locally saved tasks.
+Day 1 is fully authored and usable without later lessons: variables, types, and
+operators; logical thinking, pseudocode, and flowcharts; first C and Python
+programs; and a trace/test practice lab. Days 2–7 cover functions and recursion,
+control flow, structures, algorithms and Big O, first SQL, pointers and memory,
+OOP, functional/async, databases, connectors and MCP, HTTP/REST/GraphQL/JSON and
+webhooks, frontend/backend/auth, Git/debugging/testing/SOLID/patterns,
+Linux/networking/security, AI/ML/LLMs, DevOps/cloud, and a capstone. Days 8–10
+add logic/debugging mastery, timed algorithm and SQL drills, and a mock exam.
+Long-term paths reuse the same canonical lessons through a path join table, so
+completing a lesson once updates every path that contains it.
 
-The tutor works without a commercial API. Its built-in guided mode recognizes
-common learning topics and responds with a mental model and a next step instead
-of pretending to be a remote model. Messages are saved in the Academy's own
-SQLite database through the adapted Ringo conversation model and
-reappear when the workspace reloads. The optional offline voice setup uses
-Piper to generate a complete WAV for the reply's language. Academy plays it
-once through PipeWire when available or through the browser. Dictation requires
-explicit activation and browser microphone
-permission. Academy stops the microphone on cancel, page exit or after 15
-seconds. Vosk transcribes on this computer in the selected interface language.
-Audio is processed in memory. The transcript is an editable draft until
-the student sends it. Text always remains available. The voice preference
-API remains independent of these paths. Version 1.0.0 deliberately
-does not execute learner code. Adding a runner without a resource-isolated
-sandbox would create unacceptable host risk.
+The web client persists completion and adaptive review through the API. The
+backend scores quiz answers without returning the correct index in the
+curriculum payload. A wrong answer makes a review item due immediately; a
+correct answer or explicit recall extends the interval. The mastery lab adds
+timed bilingual logic, algorithm, and SQL drills with graduated hints, plus
+three mock exams with countdown, scoring rubric, answer review, weak-topic
+remediation, and persistent retakes. The study plan shows locally saved tasks.
+
+The tutor works without a commercial API. Its built-in guided mode is
+lesson-aware, recognizes the current lesson, and responds with a concept,
+example, hint, or quiz question. It is deterministic and is labelled
+**"Guided practice · scripted, not an LLM"**; it does not pretend to be a remote
+model. Messages are saved in the Academy's own SQLite database through the
+adapted Ringo conversation model and reappear when the workspace reloads. An
+optional HTTP adapter to a separately configured Ringo endpoint is disabled by
+default, receives no secrets or tools, and falls back honestly; see
+[`docs/EDUCATION_V2.md`](docs/EDUCATION_V2.md).
+
+The optional offline voice setup uses Piper to generate a complete WAV for the
+reply's language. Academy plays it once through PipeWire when available or
+through the browser. Notebook chunks and tutor replies share the same reader.
+Dictation requires explicit activation and browser microphone permission.
+Academy stops the microphone on cancel, page exit or after 15 seconds. Vosk
+transcribes on this computer in the selected interface language. Audio is
+processed in memory. The transcript is an editable draft until the student
+sends it. Text always remains available. Version 2.0.0 deliberately does not
+execute learner code. Adding a runner without a resource-isolated sandbox would
+create unacceptable host risk.
 
 ## Architecture and files
 
@@ -54,11 +77,15 @@ language switching, tutoring, and study tasks.
 
 `backend/` is a FastAPI service. `academy_api/app.py` defines validated HTTP
 routes and security headers. `database.py` owns the independent SQLite schema,
-seed curriculum, parameterized queries, progress, tasks, and settings.
-`tutor.py` provides the offline guided tutor. `content.py` contains original
-bilingual Academy seed material and does not copy CS50 problem-set solutions.
-`academy_api/reused/` contains the small, audited set derived from Ringo. Every
-file records the original path, source commit, author, and AI-assisted changes.
+idempotent Education 2.0 migrations, seed curriculum, parameterized queries,
+progress, adaptive review, drills, exams, tasks, and settings.
+`academy_api/curriculum/` contains the bilingual lesson data, path graph, drill
+bank, and mock-exam templates. `tutor.py` provides the
+lesson-aware guided tutor and the disabled-by-default HTTP adapter. The legacy
+`content.py` seed remains for the original starter activities and does not copy
+CS50 problem-set solutions. `academy_api/reused/` contains the small, audited set
+derived from Ringo. Every file records the original path, source commit, author,
+and AI-assisted changes.
 
 The root governance documents are part of the implementation. `ARCHITECTURE.md`
 explains boundaries and design decisions. `ATTRIBUTIONS.md` and
@@ -113,24 +140,30 @@ cd ../frontend && npm run lint && npm test && npm run build && npm audit
 cd ../backend && ../.venv/bin/python -m pip_audit
 ```
 
-At the current checkpoint, 17 backend tests and 7 frontend tests pass. The
-production build succeeds; real browser flows for progress, tutoring, tasks,
-language, and theme pass. Both dependency audits report zero known
-vulnerabilities. See `TEST_RESULTS.md` and `docs/SECURITY_REPORT.md` for exact
-scope and limitations.
+At the current checkpoint, 45 backend tests and 13 frontend tests pass. The
+production build succeeds; browser validation covered the rich Day 1 lesson,
+English/Spanish switch, hint and outline reveal, quiz feedback, notebook
+listen/pause/continue, tutor hint, adaptive review, timed drills, mock exams
+with review and retakes, and mobile layout. Both dependency audits report zero
+known vulnerabilities. See `TEST_RESULTS.md` and `docs/SECURITY_REPORT.md` for
+exact scope and limitations.
 
 ## Academic integrity
 
 CS50x permits external AI assistance for the final project only when the
 essence remains the student's own and the assistance is cited in code comments.
-This repository records reused Ringo components and Codex contributions
-explicitly. The owner must review, understand, and be able to explain every
-submitted component, record the final video personally, provide the real video
-URL, confirm identity declarations, and approve submission. No CS50 exercise
+Mateo Núñez is the project owner and identifies himself as the creator of Ringo
+and its educational edition, the interface designer, and the personal author
+of the Python, SQL and JavaScript implementation. His declared contribution
+and the separate recorded Codex implementation assistance are documented in
+AI_ASSISTANCE.md and ATTRIBUTIONS.md. AI assisted with the voice implementation
+and produced the owner-approved animated demo and synthetic narration.
+The unlisted demo URL and official form receipt are recorded; code submission
+and academic eligibility are not yet confirmed. No CS50 exercise
 solution or protected course content is included.
 
 ## Status
 
-Version 1.0.0 is a working local MVP, not yet a public multi-user service. GitHub
+Version 2.0.0 is a working local MVP, not yet a public multi-user service. GitHub
 publication, internet deployment, LinkedIn publication, and CS50 submission are
 intentionally pending explicit owner approval.

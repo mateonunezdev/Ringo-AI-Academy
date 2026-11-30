@@ -4,28 +4,24 @@ Official instructions verified: <https://cs50.harvard.edu/x/project/>.
 
 ## Already prepared
 
-- Working project and detailed English README.
-- AI assistance and reuse disclosures.
-- Test and security evidence.
-- Video script under three minutes.
-- [Official submission form](https://forms.cs50.io/65ba090e-aba1-41de-a8f3-13f7701f399b)
-  linked for owner review. The form requires edX sign-in and the real video URL.
-- Independent repository and clean ignore rules.
-- Reproducible clean-bundle script at `scripts/prepare_submission.sh`.
+- Working project, English README, and AI assistance and reuse disclosures.
+- Test and security evidence; 24 tests passed.
+- Owner-approved 94-second narrated demo: <https://youtu.be/M0TeIDIUARk>.
+- Verified identity card and unlisted YouTube upload.
+- Official final-project form receipt confirmed on 2026-11-27.
+- Submit50 3.2.3 installed and version verified.
+- Synchronized submission package in project/.
 
 ## Remaining steps
 
-1. Confirm which work you personally produced, whether the essence of the
-   submission is your own, whether the code comments accurately cite AI use,
-   and whether you approve the academic declarations and exact files.
-2. Record a demo of up to three minutes. Open with project title, name, GitHub
-   and edX usernames, city and country, and recording date. Provide the public
-   or unlisted video URL and approve submission of the official CS50 form.
-3. Add the verified video URL to the root README, regenerate the clean
-   `project/` package, and with explicit approval run
-   `submit50 cs50/problems/2026/x/project` from that directory.
-4. Open the official Gradebook a few minutes later and verify the recorded
-   result. If eligible, claim the certificate there before the deadline.
+1. Review the owner's specific contribution declaration and the separately
+   recorded implementation assistance. Resolve any factual differences using
+   evidence where available and assess the course's own-work requirement.
+2. Review the exact submission files and the academic honesty declaration.
+   Source submission remains pending. The command from project/ is
+   `submit50 cs50/problems/2026/x/project`.
+3. After actual submission, verify the gradebook result and certificate
+   eligibility. Do not claim course completion before confirmation.
 
 ## Personal contribution review
 
@@ -33,7 +29,7 @@ Official instructions verified: <https://cs50.harvard.edu/x/project/>.
   voice preferences into the settings route. Compare the cited original files
   with the adaptations and record your own specific contribution to each.
   Provider contracts, voice-style checks, and FTS5 run in standalone tests.
-- Review the Codex-authored UI, routes, SQLite integration, guided tutor,
+- Review the recorded Codex drafts of the UI, routes, SQLite integration, guided tutor,
   lesson seed, tests, and voice fallback. Identify what you can substantiate
   as your own design or implementation. Use Git records to locate changes.
 - A possible substantive personal contribution is designing and implementing

@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     ollama_enabled: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""
+    # Optional, explicitly opt-in HTTP adapter for a separately configured
+    # Ringo endpoint. Disabled by default; no filesystem dependency, no secrets.
+    ringo_adapter_enabled: bool = False
+    ringo_adapter_url: str = ""
+    ringo_adapter_timeout: float = 5.0
 
     @field_validator("database_path")
     @classmethod
